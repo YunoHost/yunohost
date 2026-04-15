@@ -29,9 +29,9 @@ if TYPE_CHECKING:
 
 
 import moulinette
-from moulinette import m18n
-from moulinette.interfaces.cli import colorize, get_locale
+from moulinette.interfaces.cli import colorize
 
+from .utils.i18n import get_locale, m18n
 from .utils.logging import init_logging
 
 DEFAULT_ACTIONSMAP = "/usr/share/yunohost/actionsmap.yml"

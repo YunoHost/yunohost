@@ -32,13 +32,13 @@ import re
 import tempfile
 from configparser import UNNAMED_SECTION, ConfigParser
 
-from moulinette import m18n
 from packaging.markers import default_environment
 from packaging.version import VERSION_PATTERN, Version
 
 from ..tools import Migration
 from ..utils.error import YunohostError
 from ..utils.file_utils import rm
+from ..utils.i18n import m18n
 from ..utils.process import call_async_output, check_output
 
 type ExecutionCallback = Tuple[Callable[[str], None], Callable[[str], None]]
