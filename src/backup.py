@@ -119,7 +119,7 @@ def _open_archive_for_reading(archive_file: str):
     where every backward seek means re-decompressing the archive from the
     start.
     """
-    tar = tarfile.open(archive_file, "r|*", bufsize=1024 * 1024)
+    tar = tarfile.open(archive_file, "r|*")
 
     try:
         yield tar
@@ -1929,9 +1929,7 @@ class TarBackupMethod(BackupMethod):
                 compress_proc = subprocess.Popen(
                     compressor, stdin=subprocess.PIPE, stdout=archive_fd
                 )
-                tar = tarfile.open(
-                    fileobj=compress_proc.stdin, mode="w|", bufsize=1024 * 1024
-                )
+                tar = tarfile.open(fileobj=compress_proc.stdin, mode="w|")
             else:
                 tar = tarfile.open(
                     self._archive_file,
