@@ -37,7 +37,7 @@ APPS_CATALOG_CACHE = "/var/cache/yunohost/repo"
 APPS_CATALOG_LOGOS = "/usr/share/yunohost/applogos"
 APPS_CATALOG_CONF = "/etc/yunohost/apps_catalog.yml"
 APPS_CATALOG_API_VERSION = 3
-APPS_CATALOG_DEFAULT_URL = "https://app.yunohost.org/default"
+APPS_CATALOG_DEFAULT_URL = "https://apps.yunohost.org/default"
 DEFAULT_APPS_CATALOG_LIST: list[dict[Literal["id", "url"], str]] = [
     {"id": "default", "url": APPS_CATALOG_DEFAULT_URL}
 ]
@@ -178,10 +178,10 @@ def _update_apps_catalog() -> None:
     Fetches the json for each apps_catalog and update the cache
 
     apps_catalog_list is for example :
-     [   {"id": "default", "url": "https://app.yunohost.org/default/"}  ]
+     [   {"id": "default", "url": "https://apps.yunohost.org/default/"}  ]
 
     Then for each apps_catalog, the actual json URL to be fetched is like :
-       https://app.yunohost.org/default/vX/apps.json
+       https://apps.yunohost.org/default/vX/apps.json
 
     And store it in :
         /var/cache/yunohost/repo/default.json
