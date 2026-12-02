@@ -1820,7 +1820,7 @@ class RubyAppResource(AppResource):
         )
 
         self.set_setting("ruby_version", ruby_version)
-        
+
         self.garbage_collect_unused_versions()
 
     def deprovision(self, context: Dict = {}):
