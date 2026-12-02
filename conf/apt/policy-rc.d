@@ -27,7 +27,7 @@
 [[ "$1" == "--quiet" ]] && shift 1
 [[ "$1" == "--list" ]] && exit 0
 
-id=$1
+id=${1%.service}
 actions=$2
 
 # We just want to control "restart" operations
@@ -36,31 +36,33 @@ actions=$2
 # FIXME Properly managed the multiactions case
 [[ " $actions " =~ " restart " || " $actions " =~ " try-restart " ]] || exit 0
 
-DELAYED_SERVICES_FILE=/var/run/yunohost/policy-rc.d.delayed-restarts
+# Authorize to restart if we are not using API in the same time
+fuser /var/run/moulinette_yunohost.lock &>/dev/null || exit 0
 
+# Authorize services that are not listed for delayed restart
 # nginx is in this list in the case the custom upgrade action fail
-# in this case the postinst try a restart action
+# in this case the nginx postinst try a restart action
+DELAYED_SERVICES_FILE=/var/run/yunohost/policy-rc.d.delayed-restarts
 services="yunohost-api nginx $(cat $DELAYED_SERVICES_FILE 2>/dev/null)"
-for service in $services
-do
-    if [[ "$id" == "${service}.service" || "$id" == "${service}" ]] \
-       && fuser /var/run/moulinette_yunohost.lock &>/dev/null
-    then
-        systemctl is-enabled --quiet "$service" \
-          || systemctl is-active --quiet "$service" || exit 101
+[[ " ${services} " == *" ${id} "* ]] || exit 0
         
-        # Wait for apt / dpkg / yunohost to not be up anymore, hence the upgrade finished
-        # to try to restart the service if it's still enabled
-        # SECONDS is a specific bash var, see https://tldp.org/LDP/abs/html/internalvariables.html
-        restart_after=$(cat <<EOF 
+# Forbid to restart, if the service is disabled or is inactive
+systemctl is-enabled --quiet "$service" \
+    || systemctl is-active --quiet "$service" || exit 101
+        
+# Wait, max one day, untill apt, dpkg, and yunohost have all finished
+# (no more ongoing upgrade or API websocket in use)
+# SECONDS is a specific bash var, see https://tldp.org/LDP/abs/html/internalvariables.html
+restart_after=$(cat <<EOF 
 SECONDS=0
-while (( SECONDS < 86400 )) && ( \
-          fuser /var/run/unattended-upgrades.lock &>/dev/null \
-          || fuser /var/lib/dpkg/lock-frontend &>/dev/null \
-          || fuser /var/run/moulinette_yunohost.lock &>/dev/null \
-      )
+while true
 do
-   sleep 5
+    sleep 5
+    (( SECONDS < 86400 )) || break
+    fuser /var/run/unattended-upgrades.lock &>/dev/null && continue
+    fuser /var/lib/dpkg/lock-frontend &>/dev/null && continue
+    fuser /var/run/moulinette_yunohost.lock &>/dev/null && continue
+    break
 done
 
 systemctl is-enabled --quiet "$service" \
@@ -68,8 +70,6 @@ systemctl is-enabled --quiet "$service" \
 systemctl restart $service
 EOF
 )
-        systemd-run --no-block --quiet bash -c "$restart_after"
-        exit 101
-    fi
-done
+systemd-run --no-block --quiet bash -c "$restart_after" && exit 101
+
 exit 0
