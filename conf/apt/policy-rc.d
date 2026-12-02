@@ -45,6 +45,7 @@ fuser /var/run/moulinette_yunohost.lock &>/dev/null || exit 0
 DELAYED_SERVICES_FILE=/var/run/yunohost/policy-rc.d.delayed-restarts
 services="yunohost-api nginx $(cat $DELAYED_SERVICES_FILE 2>/dev/null)"
 [[ " ${services} " == *" ${id} "* ]] || exit 0
+service=$id
         
 # Forbid to restart, if the service is disabled or is inactive
 systemctl is-enabled --quiet "$service" \
