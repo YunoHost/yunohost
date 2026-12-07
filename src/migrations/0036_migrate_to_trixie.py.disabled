@@ -98,6 +98,28 @@ def unstable_apps() -> list[str]:
     return output
 
 
+def unpredictable_net_interfaces() -> list[str]:
+    return [i.name
+            for i in Path('/sys/class/net/').iterdir()
+            if i.name.startswith('eth') or i.name.startswith('wlan')]
+
+
+def get_board() -> str | None:
+    try:
+        with Path('/etc/armbian-release').open() as file:
+            for line in file:
+                if line.startswith('BOARD='):
+                    return line.split('=')[1].replace('\n', '')
+    except FileNotFoundError:
+        return None
+    return 'unknown_armbian_board'
+
+
+def untested_hardware() -> bool:
+    board = get_board()
+    return board in ['lime', 'lime2']
+
+
 def download_gpg_key(url: str, file: Path) -> None:
     armored = requests.get(url, timeout=900).content
     dearmored = subprocess.check_output(["gpg", "--dearmor"], input=armored)
@@ -498,22 +520,22 @@ If on the other hand you are relatively confident with debugging small issues th
 may arise, you are encouraged to run this migration 😉!
 
             {% endif -%}
-            You can read the full **BETA** release note, remaining known issues and \
-feedback from the community here: <https://forum.yunohost.org/t/40656>. \
-In particular, we encourage you to pay attention to the fact that:
-            - the LDAP integration has been reworked and may cause issue if \
-configurations are not properly regenerated during the upgrade. It is recommended \
-to double-check that you have a way to login **directly as root** in case things go \
-sideway (typically by SSHing from the local network, or through rescue access on a VPS). \
-*Or* at least keep a terminal open on the side, in which you are root (e.g. via `sudo -i`).
 
             {{ migration_0036_general_warning }}
+            {%- if untested_hardware %}
+
+            {{ untested_hardware_warning }}
+            {%- endif -%}
             {%- if problematic_apps %}
 
             {{ problematic_apps_warning }}
             {%- for app in problematic_apps %}
                 - {{app}}
             {%- endfor %}
+            {%- endif -%}
+            {%- if unpredictable_net_interfaces %}
+
+            {{ unpredictable_net_interfaces_warning }}
             {%- endif -%}
             {%- if modified_files %}
 
@@ -525,11 +547,11 @@ sideway (typically by SSHing from the local network, or through rescue access on
         """)
 
         return jinja2.Template(message_jinja).render(
-            beta=True,
+            beta=False,
             migration_recent=date.today()
             < date(
-                2026, 6, 1
-            ),  # FIXME: maybe retweak this later for the stable trixie release
+                2026, 12, 20
+            ),
             migration_0036_general_warning=m18n.n("migration_0036_general_warning"),
             # Get list of problematic apps ? I.e. not official or community+working
             problematic_apps=unstable_apps(),
@@ -537,6 +559,12 @@ sideway (typically by SSHing from the local network, or through rescue access on
             # Manually modified files ? (c.f. yunohost service regen-conf)
             modified_files=manually_modified_files(),
             modified_files_warning=m18n.n("migration_0036_modified_files"),
+            # Interfaces could change after migration ?
+            unpredictable_net_interfaces=unpredictable_net_interfaces(),
+            unpredictable_net_interfaces_warning=m18n.n("migration_0036_unpredictable_net_interfaces"),
+            # Untested hardware
+            untested_hardware=untested_hardware(),
+            untested_hardware_warning=m18n.n("migration_0036_untested_hardware")
         )
 
     def patch_apt_sources_list(self):
