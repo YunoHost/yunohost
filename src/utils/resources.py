@@ -730,13 +730,13 @@ class PermissionsResource(AppResource):
                     url=infos["url"],
                     additional_urls=infos["additional_urls"],
                     auth_header=infos["auth_header"],
+                    show_tile=infos["show_tile"],
                     sync_perm=False,
                 )
                 self.delete_setting(f"init_{perm}_permission")
 
             user_permission_update(
                 perm_id,
-                show_tile=infos["show_tile"],
                 protected=infos["protected"],
                 sync_perm=False,
                 log_success_as_debug=True,
