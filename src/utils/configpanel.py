@@ -892,7 +892,7 @@ class ConfigPanel:
         logger.debug("Ask unanswered question and prevalidate data")
 
         interactive = Moulinette.interface.type == "cli" and os.isatty(1)
-        verbose = verbose and (action_id is None or len(list(config.options)) > 1)
+        verbose = verbose and action_id is None and not only_ask_option_id
 
         if interactive:
             config.translate()
