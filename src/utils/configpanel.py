@@ -892,7 +892,7 @@ class ConfigPanel:
         logger.debug("Ask unanswered question and prevalidate data")
 
         interactive = Moulinette.interface.type == "cli" and os.isatty(1)
-        verbose = verbose and action_id is None and not only_ask_option_id
+        verbose = verbose and not only_ask_option_id
 
         if interactive:
             config.translate()
@@ -911,9 +911,12 @@ class ConfigPanel:
             context: dict[str, Any] = {}
 
             for section in panel.sections:
-                if (
-                    action_id is None and section.is_action_section
-                ) or not section.is_visible(context):
+                if action_id is None and section.is_action_section:
+                    continue
+
+                if not section.is_visible(context):
+                    if only_ask_option_id:
+                        raise YunohostError('config_invisible_settings_not_editable')
                     continue
 
                 if interactive and verbose and section.name:

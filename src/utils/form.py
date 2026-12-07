@@ -2219,8 +2219,10 @@ def prompt_or_validate_form(
                 # - we want the default value
                 if option.readonly:
                     context[option.id] = option.normalize(form[option.id])
-                else:
+                elif only_ask_option_id is None:
                     context[option.id] = None
+                else:
+                    raise YunohostError('config_invisible_settings_not_editable')
 
             continue
 
