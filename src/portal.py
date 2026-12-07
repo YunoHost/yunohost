@@ -230,7 +230,7 @@ def portal_update(
 
         if mail not in new_mails:
             local_part, domain = mail.split("@")
-            if local_part in ADMIN_ALIASES:
+            if local_part.lower() in ADMIN_ALIASES:
                 raise YunohostValidationError("mail_unavailable")
 
             try:
@@ -271,7 +271,7 @@ def portal_update(
                 continue  # already in mails, skip validation
 
             local_part, domain = mail.split("@")
-            if local_part in ADMIN_ALIASES:
+            if local_part.lower() in ADMIN_ALIASES:
                 raise YunohostValidationError(
                     "mail_unavailable", path=f"mailalias[{index}]"
                 )
