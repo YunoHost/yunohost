@@ -237,7 +237,9 @@ def test_settings_set_bad_value_select():
 
 
 def test_settings_set_option_with_visible_attribute():
-    settings_set("example.example.visible_if_trigger", "yolo")
+    with pytest.raises(YunohostError):
+        settings_set("example.example.visible_if_trigger", "yolo")
+
     assert settings_get("example.example.visible_if_trigger") == "default_value"
 
     settings_set("example.example.visible_trigger", "yes")
