@@ -70,7 +70,9 @@ class MyDiagnoser(Diagnoser):
         # Check consistency between actual ssh port in sshd_config vs. setting
         ssh_port_setting = settings_get("security.ssh.ssh_port")
         ssh_port_line = re.findall(
-            r"\bPort *([0-9]{2,5})\b", read_file("/etc/ssh/sshd_config")
+            r"^Port[ \t]+([0-9]{2,5})$",
+            read_file("/etc/ssh/sshd_config"),
+            re.MULTILINE,
         )
         if len(ssh_port_line) == 1 and int(ssh_port_line[0]) != ssh_port_setting:
             yield dict(

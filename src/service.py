@@ -699,7 +699,7 @@ def _get_services():
 
     # Dirty hack to automatically find custom SSH port ...
     ssh_port_line = re.findall(
-        r"\bPort *([0-9]{2,5})\b", read_file("/etc/ssh/sshd_config")
+        r"^Port[ \t]+([0-9]{2,5})$", read_file("/etc/ssh/sshd_config"), re.MULTILINE
     )
     if len(ssh_port_line) == 1:
         services["ssh"]["needs_exposed_ports"] = [int(ssh_port_line[0])]
