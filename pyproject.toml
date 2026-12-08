@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 
 # These dependencies might not be up to date, please see debian/control instead
 dependencies = [
-    "moulinette @ git+https://github.com/yunohost/moulinette@dev",
+    "moulinette @ git+https://github.com/yunohost/moulinette@bookworm",
     "bottle",
     "cryptography",
     # "dbus-python",
