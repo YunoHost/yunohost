@@ -2,7 +2,9 @@ name: Format Python code with Ruff, and Bash code with Shfmt
 
 on:
   push:
-    branches: [ "dev" ]
+    branches:
+      - dev
+      - bookworm
 
 jobs:
   format:
