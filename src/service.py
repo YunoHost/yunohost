@@ -40,6 +40,7 @@ from .utils.file_utils import (
     write_to_yaml,
 )
 from .utils.process import check_output
+from .utils.system import get_ssh_ports
 
 MOULINETTE_LOCK = "/var/run/moulinette_yunohost.lock"
 
@@ -698,11 +699,7 @@ def _get_services():
         return {}
 
     # Dirty hack to automatically find custom SSH port ...
-    ssh_port_line = re.findall(
-        r"\bPort *([0-9]{2,5})\b", read_file("/etc/ssh/sshd_config")
-    )
-    if len(ssh_port_line) == 1:
-        services["ssh"]["needs_exposed_ports"] = [int(ssh_port_line[0])]
+    services["ssh"]["needs_exposed_ports"] = [get_ssh_ports()[0]]
 
     # Dirty hack to check the status of ynh-vpnclient
     if "ynh-vpnclient" in services:

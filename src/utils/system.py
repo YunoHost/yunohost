@@ -465,3 +465,27 @@ def _apt_log_line_is_relevant(line: str) -> bool:
         "insserv: warning: current start runlevel",
     ]
     return bool(line.rstrip()) and all(i not in line.rstrip() for i in irrelevants)
+
+
+def get_ssh_ports(default: int = 22) -> list[int]:
+    """Return the list of SSH ports to use
+
+    Retrieve the SSH port from the sshd_config file or used the default
+    one if it's not defined.
+    """
+    # FIXME sshd_config could be configured with a socket and proxied to a port with systemd
+    try:
+        with open("/etc/ssh/sshd_config") as f:
+            ports = re.findall(
+                r"^[ \t]*Port[ \t]+([0-9]{2,5})[ \t]*(?:#.*)?$",
+                f.read(),
+                re.MULTILINE,
+            )
+        if not ports:
+            raise Exception("No match found for the Port statement in sshd_config ?")
+        return [int(port) for port in ports]
+    except Exception as e:
+        logger.debug(
+            f"Uhoh, failed to parse the current SSH port ? (returning {default} as default) Error: {e}"
+        )
+    return [default]

@@ -25,6 +25,7 @@ from ..diagnosis import Diagnoser
 from ..regenconf import _calculate_hash, _get_regenconf_infos
 from ..settings import settings_get
 from ..utils.file_utils import read_file
+from ..utils.system import get_ssh_ports
 
 
 class MyDiagnoser(Diagnoser):
@@ -69,16 +70,29 @@ class MyDiagnoser(Diagnoser):
 
         # Check consistency between actual ssh port in sshd_config vs. setting
         ssh_port_setting = settings_get("security.ssh.ssh_port")
-        ssh_port_line = re.findall(
-            r"\bPort *([0-9]{2,5})\b", read_file("/etc/ssh/sshd_config")
-        )
-        if len(ssh_port_line) == 1 and int(ssh_port_line[0]) != ssh_port_setting:
+        ssh_ports = get_ssh_ports()
+        if ssh_port_setting not in ssh_ports:
             yield dict(
                 meta={"test": "sshd_config_port_inconsistency"},
                 status="WARNING",
                 summary="diagnosis_sshd_config_inconsistent",
                 details=["diagnosis_sshd_config_inconsistent_details"],
             )
+        elif len(ssh_ports) > 1:
+            yield dict(
+                meta={"test": "sshd_config_multiple_ports"},
+                status="INFO",
+                summary="diagnosis_sshd_config_multiple_ports",
+                details=["diagnosis_sshd_config_multiple_ports_details"],
+            )
+        if any([ssh_port > 1023 for ssh_port in ssh_ports]):
+            yield dict(
+                meta={"test": "sshd_config_unprotected_port"},
+                status="WARNING",
+                summary="diagnosis_sshd_config_unprotected_port",
+                details=["global_settings_setting_ssh_port_help"],
+            )
+
 
     def manually_modified_files(self):
         for category, infos in _get_regenconf_infos().items():
