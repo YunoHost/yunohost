@@ -607,7 +607,14 @@ class ConfigPanel:
         else:
             prefilled_answers = parse_prefilled_values(args, args_file)
 
+        if option_id:
+            self.filter_key = (panel_id, section_id, None)
+
         self.config, self.form = self._get_config_panel()
+
+        if option_id and not self.config.get_option(option_id):
+            raise YunohostValidationError("config_unknown_filter_key", filter_key=key)
+
         # FIXME find a better way to exclude previous settings
         previous_settings = self.form.model_dump()
 
@@ -620,6 +627,7 @@ class ConfigPanel:
             prefilled_answers=prefilled_answers,
             hooks=self.hooks,
             verbose=verbose,
+            only_ask_option_id=option_id,
         )
 
         if operation_logger:
@@ -878,12 +886,13 @@ class ConfigPanel:
         action_id: str | None = None,
         hooks: "Hooks" = {},
         verbose: bool = True,
+        only_ask_option_id: str | None = None,
     ) -> "FormModel":
         # FIXME could be turned into a staticmethod
         logger.debug("Ask unanswered question and prevalidate data")
 
         interactive = Moulinette.interface.type == "cli" and os.isatty(1)
-        verbose = verbose and (action_id is None or len(list(config.options)) > 1)
+        verbose = verbose and not only_ask_option_id
 
         if interactive:
             config.translate()
@@ -902,9 +911,12 @@ class ConfigPanel:
             context: dict[str, Any] = {}
 
             for section in panel.sections:
-                if (
-                    action_id is None and section.is_action_section
-                ) or not section.is_visible(context):
+                if action_id is None and section.is_action_section:
+                    continue
+
+                if not section.is_visible(context):
+                    if only_ask_option_id:
+                        raise YunohostError('config_invisible_settings_not_editable')
                     continue
 
                 if interactive and verbose and section.name:
@@ -923,6 +935,7 @@ class ConfigPanel:
                     prefilled_answers=prefilled_answers,
                     context=context,
                     hooks=hooks,
+                    only_ask_option_id=only_ask_option_id,
                 )
 
         return form
