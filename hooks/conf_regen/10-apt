@@ -27,6 +27,8 @@ do_pre_regen() {
     pending_dir=$1
 
     mkdir --parents "${pending_dir}/etc/apt/preferences.d"
+    mkdir --parents "${pending_dir}/etc/apt/sources.list.d"
+    mkdir --parents "${pending_dir}/usr/sbin"
 
     # Add sury
     mkdir -p "$pending_dir/etc/apt/sources.list.d/"
@@ -48,6 +50,10 @@ Pin-Priority: -1" >> "${pending_dir}/etc/apt/preferences.d/extra_php_version"
 
     # Add yarn
     echo "deb [signed-by=/etc/apt/trusted.gpg.d/yarn.gpg] https://dl.yarnpkg.com/debian/ stable main" > "${pending_dir}/etc/apt/sources.list.d/yarn.list"
+    
+    # policy-rc.d to avoid restarting nginx when a websocket is in use by web admin
+    # FIXME in theory it should be managed with update-alternatives...
+    cp /usr/share/yunohost/conf/apt/policy-rc.d "${pending_dir}/usr/sbin/policy-rc.d"
 
     # Ban everything from Yarn except Yarn
     echo "
@@ -111,6 +117,10 @@ do_post_regen() {
     if test -e /usr/bin/php$YNH_DEFAULT_PHP_VERSION; then
         update-alternatives --set php /usr/bin/php$YNH_DEFAULT_PHP_VERSION
     fi
+
+    chown root:root /usr/sbin/policy-rc.d
+    chmod u=rwx,g=r--,o=r-- /usr/sbin/policy-rc.d
+    
 
     chown root:root -R /etc/apt
     chmod -R u=rwX,g=rX,o-w /etc/apt
