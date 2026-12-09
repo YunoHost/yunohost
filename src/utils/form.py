@@ -2222,7 +2222,7 @@ def prompt_or_validate_form(
                 elif only_ask_option_id is None:
                     context[option.id] = None
                 else:
-                    raise YunohostError('config_invisible_settings_not_editable')
+                    raise YunohostError("config_invisible_settings_not_editable")
 
             continue
 

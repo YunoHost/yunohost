@@ -916,7 +916,7 @@ class ConfigPanel:
 
                 if not section.is_visible(context):
                     if only_ask_option_id:
-                        raise YunohostError('config_invisible_settings_not_editable')
+                        raise YunohostError("config_invisible_settings_not_editable")
                     continue
 
                 if interactive and verbose and section.name:
