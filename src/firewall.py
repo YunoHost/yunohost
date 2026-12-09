@@ -32,6 +32,7 @@ from moulinette import m18n
 from .regenconf import regen_conf
 from .service import _run_service_command
 from .utils.error import YunohostError, YunohostValidationError
+from .utils.system import get_ssh_ports
 
 logger: Any = getLogger("yunohost.firewall")
 
@@ -181,7 +182,7 @@ class YunoFirewall:
 
     def apply(self, upnp: bool = True) -> bool:
         # FIXME: Ensure SSH is allowed
-        ssh_port = _get_ssh_port()
+        ssh_port = get_ssh_ports()[0]
         if not (conf := self.config["tcp"].get(ssh_port)) or not conf["open"]:
             self.open_port("tcp", ssh_port, "SSH port")
 
@@ -618,20 +619,3 @@ def firewall_stop() -> None:
     YunoFirewall().clear()
 
 
-def _get_ssh_port(default: int = 22) -> int:
-    """Return the SSH port to use
-
-    Retrieve the SSH port from the sshd_config file or used the default
-    one if it's not defined.
-    """
-    try:
-        with open("/etc/ssh/sshd_config") as f:
-            matches = re.findall(r"^Port[ \t]+([0-9]+)$", f.read(), re.MULTILINE)
-        if not matches:
-            raise Exception("No match found for the Port statement in sshd_config ?")
-        return int(matches[0])
-    except Exception as e:
-        logger.debug(
-            f"Uhoh, failed to parse the current SSH port ? (returning {default} as default) Error: {e}"
-        )
-    return default
