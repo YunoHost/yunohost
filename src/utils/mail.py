@@ -21,6 +21,8 @@
 
 from .process import check_output
 
+ADMIN_ALIASES = ["root", "admin", "admins", "webmaster", "postmaster", "abuse"]
+
 
 def get_pending_mails_nb() -> int:
     """
@@ -31,3 +33,7 @@ def get_pending_mails_nb() -> int:
     )
     output = check_output(command)
     return int(output)
+
+
+def reserved_mail(mail: str) -> bool:
+    return mail.split("@")[0].lower() in ADMIN_ALIASES

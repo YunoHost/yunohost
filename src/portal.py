@@ -29,6 +29,7 @@ from .authenticators.ldap_ynhuser import user_is_allowed_on_domain
 from .utils.error import YunohostError, YunohostValidationError
 from .utils.file_utils import read_json
 from .utils.ldap import LDAPInterface, _get_ldap_interface, _ldap_path_extract
+from .utils.mail import reserved_mail
 from .utils.password import (
     _hash_user_password,
     assert_password_is_compatible,
@@ -38,7 +39,6 @@ from .utils.password import (
 logger = logging.getLogger("portal")
 
 PORTAL_SETTINGS_DIR = "/etc/yunohost/portal"
-ADMIN_ALIASES = ["root", "admin", "admins", "webmaster", "postmaster", "abuse"]
 
 
 def _get_user_infos(
@@ -229,8 +229,7 @@ def portal_update(
             raise YunohostValidationError("mail_edit_operation_unauthorized")
 
         if mail not in new_mails:
-            local_part, domain = mail.split("@")
-            if local_part in ADMIN_ALIASES:
+            if reserved_mail(mail):
                 raise YunohostValidationError("mail_unavailable")
 
             try:
@@ -238,6 +237,7 @@ def portal_update(
             except YunohostError:
                 raise YunohostValidationError("mail_already_exists", mail=mail)
 
+            domain = mail.split("@")[1]
             if domain not in domains or not user_is_allowed_on_domain(username, domain):
                 raise YunohostValidationError("mail_alias_unauthorized", domain=domain)
             new_mails[0] = mail
@@ -270,8 +270,7 @@ def portal_update(
                     mails.append(mail)
                 continue  # already in mails, skip validation
 
-            local_part, domain = mail.split("@")
-            if local_part in ADMIN_ALIASES:
+            if reserved_mail(mail):
                 raise YunohostValidationError(
                     "mail_unavailable", path=f"mailalias[{index}]"
                 )
@@ -283,6 +282,7 @@ def portal_update(
                     "mail_already_exists", mail=mail, path=f"mailalias[{index}]"
                 )
 
+            domain = mail.split("@")[1]
             if domain not in domains or not user_is_allowed_on_domain(username, domain):
                 raise YunohostValidationError("mail_alias_unauthorized", domain=domain)
 
