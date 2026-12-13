@@ -1,3 +1,21 @@
+yunohost (12.1.44) stable; urgency=low
+
+  - migrations: trixie: fix ssh restart at end of trixie migration ([#2932](http://github.com/YunoHost/yunohost/pull/2932))
+  - migrations: trixie: Format file (align with dev branch) (1cd6bcad1)
+  - utils: resources: backport #2407 - fix ruby upgrade (7436bbc34)
+  - utils: resources: fix lint (blank line) (e008bc906)
+  - migrations: trixie: [fix] Avoid mangle /etc/apt/sources.list (a4d3eb7a6)
+  - hooks: restore: Fix shellcheck warning about cp (ae7a43763)
+  - pyproject: Depend on moulinette on branch bookworm (3d345c8c9)
+  - workflows: Run on bookworm branch (7fbdcd39c)
+  - migrations: trixie: [fix] Warn about unpredictable network interfaces name (bca365e70)
+  - Revert "[fix] Patch bookworm nginx conf until we get patch on nginx (#2403)" (e35ab7a93)
+  - i18n: Translations updated for French
+
+  Thanks to all contributors <3 ! (Josué Tille, ljf, orhtej2, ppr, Thomas)
+
+ -- Félix Piédallu <felix@piedallu.me>  Sun, 13 Dec 2026 11:16:56 +0100
+
 yunohost (12.1.43) stable; urgency=medium
 
   - regenconf(fix): local-fs failed if tmp.mount masked and tmp is in fstab ([#2401](http://github.com/YunoHost/yunohost/pull/2401))
