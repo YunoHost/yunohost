@@ -616,5 +616,3 @@ def firewall_stop() -> None:
     if os.system("nft list ruleset") != 0:
         raise YunohostError("nftables_unavailable")
     YunoFirewall().clear()
-
-
