@@ -19,12 +19,10 @@
 #
 
 import os
-import re
 
 from ..diagnosis import Diagnoser
 from ..regenconf import _calculate_hash, _get_regenconf_infos
 from ..settings import settings_get
-from ..utils.file_utils import read_file
 from ..utils.system import get_ssh_ports
 
 

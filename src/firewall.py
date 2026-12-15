@@ -19,7 +19,6 @@
 #
 
 import os
-import re
 import shutil
 from logging import getLogger
 from pathlib import Path
