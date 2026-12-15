@@ -1684,9 +1684,7 @@ def _update_admins_group_aliases(
         aliases_to_remove = [
             a
             for a in current_admin_aliases
-            if "@" in a
-            and a.split("@")[1] == old_main_domain
-            and reserved_mail(a)
+            if "@" in a and a.split("@")[1] == old_main_domain and reserved_mail(a)
         ]
     aliases_to_add = [f"{a}@{new_main_domain}" for a in ADMIN_ALIASES]
     aliases_to_add = [a for a in aliases_to_add if a not in current_admin_aliases]
