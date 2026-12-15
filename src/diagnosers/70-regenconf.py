@@ -91,7 +91,6 @@ class MyDiagnoser(Diagnoser):
                 details=["global_settings_setting_ssh_port_help"],
             )
 
-
     def manually_modified_files(self):
         for category, infos in _get_regenconf_infos().items():
             for path, hash_ in infos["conffiles"].items():
