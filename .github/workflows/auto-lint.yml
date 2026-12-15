@@ -2,7 +2,9 @@ name: Run code lint
 
 on:
   push:
-    branches: [ "dev" ]
+    branches:
+      - dev
+      - bookworm
   pull_request:
 
 jobs:
