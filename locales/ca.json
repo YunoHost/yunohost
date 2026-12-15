@@ -662,7 +662,6 @@
     "main_domain_changed": "S'ha canviat el domini principal",
     "migration_0031_terms_of_services": "Aquesta migració és purament un missatge informatiu sobre el fet que el projecte YunoHost ara publica Condicions dels Serveis relacionades amb els serveis tècnics i comunitaris.",
     "migration_0036_cleaning_up": "Netejant la memòria cau i els paquets que ja no són útils…",
-    "migration_0036_delayed_api_restart": "L'API de YunoHost es reiniciarà automàticament en 15 segons. És possible que no estigui disponible durant uns segons i, aleshores, haureu de tornar a iniciar la sessió.",
     "migration_0036_general_warning": "Finalment, tingueu en compte que aquesta migració és **una operació delicada**. L'equip de YunoHost ha fet tot el possible per revisar-la i provar-la, però la migració encara podria trencar parts del sistema o de les seves aplicacions.\n\nPer tant, us recomanem que:\n    - **Feu còpies de seguretat** de qualsevol dada o aplicació crítica. Més informació a https://doc.yunohost.org/backup;\n    - **Sigueu pacients** després d'iniciar la migració: depenent de la vostra connexió a Internet i del maquinari, pot trigar fins a una hora a actualitzar-se tot correctament;\n    - **Poseu-vos en contacte amb la comunitat** al fòrum si necessiteu ajuda per resoldre problemes.",
     "migration_0036_main_upgrade": "Iniciant l'actualització principal…",
     "migration_0036_modified_files": "Tingueu en compte que els fitxers següents s'han modificat manualment i que és possible que s'hagin sobreescrit després de l'actualització:",

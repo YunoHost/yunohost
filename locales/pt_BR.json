@@ -662,7 +662,6 @@
     "main_domain_changed": "O domínio principal foi alterado",
     "migration_0031_terms_of_services": "Essa migração é puramente uma mensagem informativa sobre o fato de que o projeto YunoHost agora publica Termos de Serviço relacionados aos serviços técnicos e comunitários.",
     "migration_0036_cleaning_up": "Limpar o cache e os pacotes não são mais necessários…",
-    "migration_0036_delayed_api_restart": "A API do YunoHost será reiniciada automaticamente em 15 segundos. Ele pode ficar indisponível por alguns segundos e, em seguida, você terá que fazer login novamente.",
     "migration_0036_general_warning": "Por fim, observe que esta migração é uma **operação delicada**. A equipe da YunoHost fez o possível para revisá-la e testá-la, mas a migração ainda pode causar problemas em partes do sistema ou de seus aplicativos.\n\nPortanto, recomendamos:\n- **Fazer backups** de todos os dados ou aplicativos críticos. Mais informações em https://doc.yunohost.org/backup;\n- **Ter paciência** após iniciar a migração: dependendo da sua conexão com a internet e do seu hardware, a atualização completa pode levar até uma hora;\n- **Entrar em contato com a comunidade** no fórum caso precise de ajuda para solucionar problemas.",
     "migration_0036_main_upgrade": "Iniciando a atualização principal…",
     "migration_0036_modified_files": "Observe que os seguintes arquivos foram modificados manualmente e podem ser substituídos após a atualização:",

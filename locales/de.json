@@ -664,7 +664,6 @@
     "main_domain_changed": "Die Hauptdomain wurde geändert",
     "migration_0031_terms_of_services": "Diese Mitteilung dient lediglich der Information darüber, dass das YunoHost-Projekt nun Nutzungsbedingungen für die technischen und Community-Dienste veröffentlicht.",
     "migration_0036_cleaning_up": "Cache und nicht mehr benötigte Pakete bereinigen…",
-    "migration_0036_delayed_api_restart": "Die YunoHost-API wird in 15 Sekunden automatisch neu gestartet und ist möglicherweise für einige Sekunden nicht verfügbar. Anschließend musst du dich erneut anmelden.",
     "migration_0036_dkim_keys_upgrade_failed": "Es konnte kein neuer 2048-Bit-Schlüssel für {domains} generiert werden.",
     "migration_0036_general_warning": "Bitte beachte abschließend, dass es sich bei dieser Migration um **einen heiklen Vorgang** handelt. Das YunoHost-Team hat sein Bestes getan, um den Vorgang zu überprüfen und zu testen, dennoch kann es vorkommen, dass die Migration Teile des Systems oder seiner Apps beeinträchtigt.\n\nDaher wird Folgendes empfohlen:\n    - **Erstelle Backups** aller wichtigen Daten und Apps. Weitere Informationen findest du unter https://doc.yunohost.org/backup;\n    - **Sei geduldig** nach dem Start der Migration: Je nach Internetverbindung und Hardware kann es bis zu einer Stunde dauern, bis alles ordnungsgemäß aktualisiert ist;\n    - **Wende dich an die Community** im Forum, wenn du Hilfe bei der Fehlerbehebung benötigen.",
     "migration_0036_main_upgrade": "Haupt-Upgrade wird gestartet…",
