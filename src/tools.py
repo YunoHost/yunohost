@@ -155,9 +155,10 @@ def tools_postinstall(
     from .permission import _set_system_perms
     from .service import _run_service_command
     from .settings import settings_set
-    from .user import ADMIN_ALIASES, user_create
+    from .user import user_create
     from .utils.app_utils import _ask_confirmation
     from .utils.dns import is_yunohost_dyndns_domain
+    from .utils.mail import ADMIN_ALIASES
     from .utils.password import (
         assert_password_is_compatible,
         assert_password_is_strong_enough,

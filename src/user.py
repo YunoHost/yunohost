@@ -46,6 +46,7 @@ from moulinette import Moulinette, m18n
 from .log import is_flash_unit_operation, is_unit_operation
 from .service import service_status
 from .utils.error import YunohostError, YunohostValidationError
+from .utils.mail import ADMIN_ALIASES, reserved_mail
 from .utils.process import check_output
 from .utils.system import binary_to_human
 
@@ -78,8 +79,6 @@ FIELDS_FOR_IMPORT = {
     "mailbox-quota": r"^(\d+[bkMGT])|0|$",
     "groups": separate_by_comma(r"[a-z0-9][-a-z0-9_.]*"),
 }
-
-ADMIN_ALIASES = ["root", "admin", "admins", "webmaster", "postmaster", "abuse"]
 
 
 def user_list(fields: list[str] | None = None) -> dict[str, dict[str, Any]]:
@@ -244,7 +243,7 @@ def user_create(
     if username in all_existing_usernames:
         raise YunohostValidationError("system_username_exists")
 
-    if mail.split("@")[0] in ADMIN_ALIASES:
+    if reserved_mail(mail):
         raise YunohostValidationError("mail_unavailable")
 
     if not from_import:
@@ -513,11 +512,14 @@ def user_update(
         env_dict["YNH_USER_PASSWORD"] = change_password
 
     if mail:
+        if reserved_mail(mail):
+            raise YunohostValidationError("mail_unavailable")
+
         # If the requested mail address is already as main address or as an alias by this user
         if mail in user["mail"]:
             if mail != user["mail"][0]:
                 user["mail"].remove(mail)
-        # Othewise, check that this mail address is not already used by this user
+        # Othewise, check that this mail address is not already used by a user or a group
         else:
             try:
                 ldap.validate_uniqueness({"mail": mail})
@@ -527,9 +529,6 @@ def user_update(
             raise YunohostError(
                 "mail_domain_unknown", domain=mail[mail.find("@") + 1 :]
             )
-
-        if mail.split("@")[0] in ADMIN_ALIASES:
-            raise YunohostValidationError("mail_unavailable")
 
         user["mail"] = [mail] + user["mail"][1:]
         new_attr_dict["mail"] = user["mail"]
@@ -545,7 +544,7 @@ def user_update(
         if not isinstance(add_mailalias, list):
             add_mailalias = [add_mailalias]
         for mail in add_mailalias:
-            if mail.split("@")[0] in ADMIN_ALIASES:
+            if reserved_mail(mail):
                 raise YunohostValidationError("mail_unavailable")
 
             # (c.f. similar stuff as before)
@@ -1354,7 +1353,7 @@ def user_group_update(
         if not isinstance(add_mailalias, list):
             add_mailalias = [add_mailalias]
         for mail in add_mailalias:
-            if mail.split("@")[0] in ADMIN_ALIASES and groupname != "admins":
+            if reserved_mail(mail) and groupname != "admins":
                 raise YunohostValidationError("mail_unavailable")
             if mail in current_group_mail:
                 continue
@@ -1377,7 +1376,7 @@ def user_group_update(
         for mail in remove_mailalias:
             if (
                 "@" in mail
-                and mail.split("@")[0] in ADMIN_ALIASES
+                and reserved_mail(mail)
                 and groupname == "admins"
                 and mail.split("@")[1] == _get_maindomain()
             ):
@@ -1687,7 +1686,7 @@ def _update_admins_group_aliases(
             for a in current_admin_aliases
             if "@" in a
             and a.split("@")[1] == old_main_domain
-            and a.split("@")[0] in ADMIN_ALIASES
+            and reserved_mail(a)
         ]
     aliases_to_add = [f"{a}@{new_main_domain}" for a in ADMIN_ALIASES]
     aliases_to_add = [a for a in aliases_to_add if a not in current_admin_aliases]
