@@ -190,6 +190,15 @@ do_post_regen() {
     find /var/log/nginx -type f | xargs -r chmod 0640
     find /var/log/nginx -type f | xargs -r chown www-data:adm
 
+    # Temporary fix due to policy-rc.d refusing nginx to upgrade or restart
+    # FIXME remove this after march 2027
+    if pgrep nginx; then
+        nginx_start=$(systemctl show --timestamp=unix nginx | grep ExecMainStartTimestamp= | cut -d@ -f2)
+        nginx_start=${nginx_start:-0}
+        if [ "$nginx_start" -lt "1797462293" ] ; then
+            deb-systemd-invoke restart nginx
+        fi
+    fi
     [ -z "$regen_conf_files" ] && exit 0
 
     # create NGINX conf directories for domains
