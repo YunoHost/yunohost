@@ -324,6 +324,7 @@
     "diagnosis_mail_queue_unavailable_details": "Error: {error}",
     "diagnosis_never_ran_yet": "It looks like this server was setup recently and there's no diagnosis report to show yet. You should start by running a full diagnosis, either from the webadmin or using 'yunohost diagnosis run' from the command line.",
     "diagnosis_no_cache": "No diagnosis cache yet for category '{category}'",
+    "diagnosis_one_line_format_in_sources_list": "Some apt sources files are using the old one-line-style format. Please migrate your files to use the new deb822-style (you may run the `apt modernize-sources` command).",
     "diagnosis_package_installed_from_sury": "Some system packages should be downgraded",
     "diagnosis_package_installed_from_sury_details": "Some packages were inadvertendly installed from a third-party repository called Sury. The YunoHost team improved the strategy that handle these packages, but it's expected that some setups that installed PHP7.3 apps while still on Stretch have some remaining inconsistencies. To fix this situation, you should try running the following command: <cmd>{cmd_to_fix}</cmd>",
     "diagnosis_package_security_issue_error": "System package '{package}' is currently in version '{current_version}', which is vulnerable to a MAJOR security issue: {title}. It is recommended to upgrade AS SOON AS POSSIBLE to version '{fixed_in_version}'. More infos: {more_infos_list}",
