@@ -515,11 +515,11 @@ sideway (typically by SSHing from the local network, or through rescue access on
         """)
 
         return jinja2.Template(message_jinja).render(
-            beta=True,
+            beta=False,
             migration_recent=date.today()
             < date(
-                2026, 6, 1
-            ),  # FIXME: maybe retweak this later for the stable trixie release
+                2027, 1, 30
+            ),
             migration_0036_general_warning=m18n.n("migration_0036_general_warning"),
             # Get list of problematic apps ? I.e. not official or community+working
             problematic_apps=unstable_apps(),
@@ -574,10 +574,6 @@ sideway (typically by SSHing from the local network, or through rescue access on
                 component.replace("bookworm", "trixie")
                 for component in components.split()
             ]
-
-            # FIXME: Remove that, this is only while Trixie is not stable
-            if "https://repo.yunohost.org/debian" in uri:
-                components_list.append("testing")
 
             # Unique values in components
             seen = set()
