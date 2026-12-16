@@ -925,5 +925,9 @@
     "migration_postgresql_reindexing_databases": "Réindexation des bases de données et actualisation des règles de tri (collations) après les migrations : veuillez ne pas interrompre le processus.",
     "tmpfs_configuration": "Configuration de tmpfs avec {ram} Mo …",
     "tmpfs_configuration_help": "Vous pouvez ajuster ou modifier la configuration de tmpfs depuis les paramètres de Yunohost",
-    "tmpfs_deactivation": "Désactivation de tmpfs car ce serveur ne semble pas disposer de suffisamment de mémoire vive (RAM) …"
+    "tmpfs_deactivation": "Désactivation de tmpfs car ce serveur ne semble pas disposer de suffisamment de mémoire vive (RAM) …",
+    "config_invisible_settings_not_editable": "Ce paramètre est actuellement masqué ; vous devrez probablement activer un autre paramètre dans la même section pour pouvoir modifier sa valeur.",
+    "diagnosis_sshd_config_multiple_ports": "Le service SSH semble fonctionner sur plusieurs ports.",
+    "diagnosis_sshd_config_multiple_ports_details": "YunoHost ne prendra en compte que le premier port lors des tests d'ouverture de ports effectués dans le cadre du diagnostic et lors de l'ouverture automatique des ports par le pare-feu.",
+    "diagnosis_sshd_config_unprotected_port": "Votre service SSH fonctionne sur au moins un port inférieur à 1024."
 }
