@@ -37,7 +37,11 @@ actions=$2
 [[ " $actions " =~ " restart " || " $actions " =~ " try-restart " ]] || exit 0
 
 # Authorize to restart if we are not using API in the same time
-fuser /var/run/moulinette_yunohost.lock &>/dev/null || exit 0
+[[ "$(cat /var/run/moulinette_yunohost.lock 2>/dev/null)" != "" ]] || exit 0
+for pid_ynh in $(cat /var/run/moulinette_yunohost.lock 2>/dev/null) ; do
+    ps -p $pid_ynh > /dev/null && break
+    exit 0
+done
 
 # Authorize services that are not listed for delayed restart
 # nginx is in this list in the case the custom upgrade action fail
@@ -63,6 +67,10 @@ do
     fuser /var/run/unattended-upgrades.lock &>/dev/null && continue
     fuser /var/lib/dpkg/lock-frontend &>/dev/null && continue
     fuser /var/run/moulinette_yunohost.lock &>/dev/null && continue
+    [[ "\$(cat /var/run/moulinette_yunohost.lock 2>/dev/null)" == "" ]] && break
+    for pid_ynh in \$(cat /var/run/moulinette_yunohost.lock 2>/dev/null) ; do
+        ps -p \$pid_ynh > /dev/null && continue 2
+    done
     break
 done
 
