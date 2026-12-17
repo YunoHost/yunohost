@@ -516,10 +516,7 @@ sideway (typically by SSHing from the local network, or through rescue access on
 
         return jinja2.Template(message_jinja).render(
             beta=False,
-            migration_recent=date.today()
-            < date(
-                2027, 1, 30
-            ),
+            migration_recent=date.today() < date(2027, 1, 30),
             migration_0036_general_warning=m18n.n("migration_0036_general_warning"),
             # Get list of problematic apps ? I.e. not official or community+working
             problematic_apps=unstable_apps(),
