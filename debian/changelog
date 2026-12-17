@@ -1,3 +1,12 @@
+yunohost (12.1.46) stable; urgency=low
+
+  - fix: upgrade: apt: yunohost-api not restarted from webadmin (512d29bc9)
+  - fix: upgrade: regenconf: Restart nginx to be sure (ffb81c447)
+
+  Thanks to all contributors <3 ! (ljf)
+
+ -- ljf <ljf@yunohost.org>  Thu, 17 Dec 2026 14:39:12 +0100
+
 yunohost (12.1.45) stable; urgency=low
 
   - security(fix): nginx not always restarted ([#2425](http://github.com/YunoHost/yunohost/pull/2425))
