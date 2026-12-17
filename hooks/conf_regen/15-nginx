@@ -195,7 +195,7 @@ do_post_regen() {
     if pgrep nginx; then
         nginx_start=$(systemctl show --timestamp=unix nginx | grep ExecMainStartTimestamp= | cut -d@ -f2)
         nginx_start=${nginx_start:-0}
-        if [ "$nginx_start" -lt "1797462293" ] ; then
+        if [ "$nginx_start" -lt "1797462293" ]; then
             deb-systemd-invoke restart nginx
         fi
     fi
