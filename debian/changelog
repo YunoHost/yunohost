@@ -1,3 +1,47 @@
+yunohost (13.0.12) stable; urgency=low
+
+  - helpers: nodejs: Update n to 12.0.0 (d9eb1a1e5, 3df1286ff)
+  - locales: Translations updated for French, Galician, Kabyle, Turkish, Ukrainian
+  - upgrade: migration: python: Synapse venv can be upgraded now automatically (9dcaefc0b)
+  - upgrade: migration: trixie: Remove beta and update early date (cabcf2cc1)
+  - refactoring: locales: Sort locale files (2ea36a7f2)
+  - Merge branch 'trixie' into dev (fba4474d3)
+  - dev tools: pyproject: dependencies: Reference moulinette dev branch, not trixie (312e56dbc)
+  - dev tools: gitignore: Add debhelper and pybuild stuff (c9e42dc11)
+  - dev tools: gitignore: Add missing doc files (b3254eefe)
+  - dev tools: pyproject: Fix project name, license, urls (6fabf24cd)
+  - dev tools: pyproject: Fix setuptools with dynamic version (05ec9df2e)
+  - dev tools: debian: Use pybuild to properly build the python package (e66831121)
+  - dev tools: autofix: Sort locale files (669868855)
+  - dev tools: readme: Fix url to codeql workflow (7b4d160e7)
+  - dev tools: tox: use_develop = true (29bb52d9a)
+  - dev tools: Allow using an alternate actionsmap on CLI for development ([#2416](http://github.com/YunoHost/yunohost/pull/2416))
+  - dev tools: ci: Run on bookworm branch (88b054a26)
+  - fix: doc: typo in command help message ([#2398](http://github.com/YunoHost/yunohost/pull/2398))
+  - fix: locales: Restore missing comma in locales/fr.json (cae23c661)
+  - fix: restore: app: when app settings changed by resources ([#2388](http://github.com/YunoHost/yunohost/pull/2388))
+  - fix: settings: tmpfs: Workaround to set a settings with visible value (15e88bd21)
+  - fix: settings: tmpfs: local-fs failed if tmp.mount masked and tmp is in fstab ([#2401](http://github.com/YunoHost/yunohost/pull/2401))
+  - fix: doc: Custom registrar url often results in a 404 error   ([#2419](http://github.com/YunoHost/yunohost/pull/2419))
+  - fix: helpers: php: Default php version is now 8.4 (c32404104)
+  - fix: ruby: Avoid ruby upgrade failure (67c3a6ed9)
+  - fix: hooks: restore: Fix shellcheck warning about cp (907406fbc)
+  - fix: user: Reserved administrative mail aliases can be claimed by any user via case variation ([#2426](http://github.com/YunoHost/yunohost/pull/2426))
+  - fix: configpanel: KeyError in config panel from CLI with visible field #2483 (8b4b9a7c7)
+  - fix: configpanel: Accept negative value for number in form  ([#2411](http://github.com/YunoHost/yunohost/pull/2411))
+  - fix: conf: php: Re-enable http2 now nginx has been patched (626e4f85d)
+  - fix: conf: fail2ban: Update failregex and daemon for postfix-sasl.conf - #2349⁠ (76dda329f)
+  - fix: conf: ssh: Ignore commented Port lines in sshd_config and alert on unsecure ports number ([#2430](http://github.com/YunoHost/yunohost/pull/2430))
+  - fix: upgrade: migration: Avoid mangle /etc/apt/sources.list (9bc59e9e2)
+  - fix: upgrade: migration:  ssh restart at end of trixie migration (issues#2932, 1b8ab68b1)
+  - fix: upgrade: migration: postgresql: Quote db name in postgresql migration (47fb89dbc)
+  - fix: upgrade: src: app_catalog: Fix url to apps catalog (ea173b7df)
+  - fix: upgrade: apt: Restart nginx and yunohost-api if needed after upgrade ([#2412](http://github.com/YunoHost/yunohost/pull/2412), f8a627140)
+
+  Thanks to all contributors <3 ! (Alekseï, Atakan Doğan Özban, ButterflyOfFire, Christophe Henry, DeMiro5001, Emir, ewilly, Félix Piédallu, José M, Josue-T, Josué Tille, ljf, oleole39, orhtej2, p-w, ppr, quartztester, Salamandar, Tekhne, Thomas, tmb)
+
+ -- ljf <ljf@yunohost.org>  Thu, 17 Dec 2026 10:26:41 +0100
+
 yunohost (13.0.11) testing; urgency=medium
 
   - security(fix): Patch trixie nginx conf until we get patch on nginx ([#2404](http://github.com/YunoHost/yunohost/pull/2404))
