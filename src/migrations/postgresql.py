@@ -24,12 +24,11 @@ import subprocess
 import time
 from logging import getLogger
 
-from moulinette import m18n
-
 from ..app import app_list
 from ..tools import Migration
 from ..utils.app_utils import _get_manifest_of_app
 from ..utils.error import YunohostValidationError
+from ..utils.i18n import m18n
 from ..utils.system import (
     aptitude_with_progress_bar,
     free_space_in_directory,
