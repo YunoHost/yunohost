@@ -23,12 +23,14 @@ import os
 import subprocess
 import time
 from logging import getLogger
+from typing import Callable, Self
 
 from moulinette import m18n
 
 from ..app import app_list
+from ..service import service_start, service_status, service_stop
 from ..tools import Migration
-from ..utils.app_utils import _get_manifest_of_app
+from ..utils.app_utils import _get_manifest_of_app, _installed_apps
 from ..utils.error import YunohostValidationError
 from ..utils.system import (
     aptitude_with_progress_bar,
@@ -47,6 +49,8 @@ class PostgreSQLMigration(Migration):
     target_version: int
 
     def run(self):
+        self.environ = os.environ.copy()
+        self.environ["LC_ALL"] = "C"
         ynh_deps_cmd = "grep -A10 'ynh-deps' /var/lib/dpkg/status | grep -E 'Package:|Depends:' | grep -B1 postgresql"
         if (
             subprocess.run(
@@ -77,7 +81,9 @@ class PostgreSQLMigration(Migration):
                 logger.info(
                     f"Migration to version {self.target_version} looks already done, running the post-migrations steps"
                 )
-                self.run_post_migration()
+                self.with_services_stopped(lambda self, databases:
+                    self.run_post_migration(databases)
+                )
             else:
                 logger.warning(
                     f"It looks like there's no active cluster for postgresql-{self.previous_version}, "
@@ -85,6 +91,48 @@ class PostgreSQLMigration(Migration):
                 )
             return
 
+        def run_all(self, databases):
+            self.migrate_cluster()
+            self.run_post_migration(databases)
+
+        self.with_services_stopped(run_all)
+
+    def with_services_stopped(self, callback: Callable[[Self, list[str]], None]):
+        databases = self.get_databases()
+        services = set(_installed_apps()).intersection(databases)
+        logger.info("Stopping the apps using Postgresql")
+        services_to_restart = [
+            service
+            for service, info in service_status(services).items()
+            if info and info["status"] == "running"
+        ]
+        try:
+            service_stop(services_to_restart)
+            callback(self, databases)
+        finally:
+            logger.info("Restarting the apps previously stopped")
+            service_start(services_to_restart)
+
+
+
+    def get_databases(self):
+        psqlcmd = "SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';"
+        cmd = [
+            "sudo",
+            "-u",
+            "postgres",
+            "psql",
+            "--tuples-only",
+            "--no-align",
+            "--dbname=postgres",
+            "--command",
+            psqlcmd,
+        ]
+        out = subprocess.check_output(cmd, env=self.environ, text=True)
+
+        return [line.strip() for line in out.splitlines()]
+
+    def migrate_cluster(self):
         used_space = space_used_by_directory(
             f"/var/lib/postgresql/{self.previous_version}", follow_symlinks=False
         )
@@ -94,8 +142,6 @@ class PostgreSQLMigration(Migration):
                 "migration_not_enough_space", path="/var/lib/postgresql/"
             )
 
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
 
         subprocess.check_call(["systemctl", "stop", "postgresql"])
         time.sleep(3)
@@ -106,7 +152,7 @@ class PostgreSQLMigration(Migration):
             )
             subprocess.check_call(
                 ["pg_renamecluster", str(self.target_version), "main", "renamed"],
-                env=environ,
+                env=self.environ,
             )
 
         # Install new psql extension
@@ -141,11 +187,11 @@ class PostgreSQLMigration(Migration):
             "-v",
             str(self.target_version),
         ]
-        subprocess.check_call(cmd, env=environ)
+        subprocess.check_call(cmd, env=self.environ)
 
         logger.info("Dropping old cluster...")
         cmd = ["pg_dropcluster", "--stop", str(self.previous_version), "main"]
-        subprocess.check_call(cmd, env=environ)
+        subprocess.check_call(cmd, env=self.environ)
 
         # Fix possibly borked postgresql default config when Immich is installed
         subprocess.check_call(
@@ -159,28 +205,9 @@ class PostgreSQLMigration(Migration):
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
 
-        self.run_post_migration()
-
-    def run_post_migration(self):
+    def run_post_migration(self, databases: list[str]):
         logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
 
-        psqlcmd = "SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';"
-        cmd = [
-            "sudo",
-            "-u",
-            "postgres",
-            "psql",
-            "--tuples-only",
-            "--no-align",
-            "--dbname=postgres",
-            "--command",
-            psqlcmd,
-        ]
-        out = subprocess.check_output(cmd, env=environ, text=True)
-
-        databases = [line.strip() for line in out.splitlines()]
         for database in databases:
             # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
             cmd = [
@@ -193,7 +220,7 @@ class PostgreSQLMigration(Migration):
                 "--command",
                 f'REINDEX DATABASE "{database}";',
             ]
-            subprocess.check_call(cmd, env=environ)
+            subprocess.check_call(cmd, env=self.environ)
             cmd = [
                 "sudo",
                 "-u",
@@ -204,7 +231,7 @@ class PostgreSQLMigration(Migration):
                 "--command",
                 f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;',
             ]
-            subprocess.check_call(cmd, env=environ)
+            subprocess.check_call(cmd, env=self.environ)
 
     def _has_app_with_psql_resource(self) -> bool:
         for app_info in app_list()["apps"]:
