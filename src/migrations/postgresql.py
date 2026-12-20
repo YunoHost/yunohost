@@ -27,9 +27,8 @@ from logging import getLogger
 from moulinette import m18n
 
 from ..app import app_list
-from ..service import service_start, service_status, service_stop
 from ..tools import Migration
-from ..utils.app_utils import _get_manifest_of_app, _installed_apps
+from ..utils.app_utils import _get_manifest_of_app
 from ..utils.error import YunohostValidationError
 from ..utils.system import (
     aptitude_with_progress_bar,
@@ -48,8 +47,6 @@ class PostgreSQLMigration(Migration):
     target_version: int
 
     def run(self):
-        self.environ = os.environ.copy()
-        self.environ["LC_ALL"] = "C"
         ynh_deps_cmd = "grep -A10 'ynh-deps' /var/lib/dpkg/status | grep -E 'Package:|Depends:' | grep -B1 postgresql"
         if (
             subprocess.run(
@@ -59,7 +56,7 @@ class PostgreSQLMigration(Migration):
         ):
             # In addition, also check that no app declare in his resource postgresql. cf
             # https://github.com/YunoHost/issues/issues/2737
-            if not self.has_app_with_psql_resource():
+            if not self._has_app_with_psql_resource():
                 logger.info("No YunoHost app seem to require postgresql... Skipping!")
                 return
 
@@ -88,10 +85,6 @@ class PostgreSQLMigration(Migration):
                 )
             return
 
-        self.migrate_cluster()
-        self.run_post_migration()
-
-    def migrate_cluster(self):
         used_space = space_used_by_directory(
             f"/var/lib/postgresql/{self.previous_version}", follow_symlinks=False
         )
@@ -101,6 +94,8 @@ class PostgreSQLMigration(Migration):
                 "migration_not_enough_space", path="/var/lib/postgresql/"
             )
 
+        environ = os.environ.copy()
+        environ["LC_ALL"] = "C"
 
         subprocess.check_call(["systemctl", "stop", "postgresql"])
         time.sleep(3)
@@ -111,7 +106,7 @@ class PostgreSQLMigration(Migration):
             )
             subprocess.check_call(
                 ["pg_renamecluster", str(self.target_version), "main", "renamed"],
-                env=self.environ,
+                env=environ,
             )
 
         # Install new psql extension
@@ -146,11 +141,11 @@ class PostgreSQLMigration(Migration):
             "-v",
             str(self.target_version),
         ]
-        subprocess.check_call(cmd, env=self.environ)
+        subprocess.check_call(cmd, env=environ)
 
         logger.info("Dropping old cluster...")
         cmd = ["pg_dropcluster", "--stop", str(self.previous_version), "main"]
-        subprocess.check_call(cmd, env=self.environ)
+        subprocess.check_call(cmd, env=environ)
 
         # Fix possibly borked postgresql default config when Immich is installed
         subprocess.check_call(
@@ -164,6 +159,21 @@ class PostgreSQLMigration(Migration):
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
 
+        self.run_post_migration()
+
+    def run_post_migration(self):
+        return PostClusterMigrationOperator().run()
+
+    def _has_app_with_psql_resource(self) -> bool:
+        for app_info in app_list()["apps"]:
+            app_manifest = _get_manifest_of_app(app_info["id"])
+            if (
+                app_manifest.get("resources", {}).get("database", {}).get("type", None)
+                == "postgresql"
+            ):
+                return True
+        return False
+
     def package_is_installed(self, package_name):
         return (
             subprocess.run(
@@ -174,19 +184,6 @@ class PostgreSQLMigration(Migration):
             == 0
         )
 
-    def run_post_migration(self):
-        return PostClusterMigrationOperator(self.environ).run()
-
-    def has_app_with_psql_resource(self) -> bool:
-        for app_info in app_list()["apps"]:
-            app_manifest = _get_manifest_of_app(app_info["id"])
-            if (
-                app_manifest.get("resources", {}).get("database", {}).get("type", None)
-                == "postgresql"
-            ):
-                return True
-        return False
-
     def cluster_is_installed(self, version: int, name: str) -> bool:
         clusters_info = json.loads(subprocess.check_output(["pg_lsclusters", "--json"]))
         clusters = [
@@ -195,56 +192,47 @@ class PostgreSQLMigration(Migration):
         return [version, name] in clusters
 
 class PostClusterMigrationOperator():
-
-    def __init__(self, environ: dict[str, str]):
-        self.environ = environ
-
     def run(self):
-        databases = self._get_databases()
-        app_services_to_restart = self._get_services_to_restart(databases)
-        try:
-            service_stop(app_services_to_restart)
-            logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
+        logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
+        environ = os.environ.copy()
+        environ["LC_ALL"] = "C"
 
-            for database in databases:
-                # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
-                self._run_psql(database, f'REINDEX DATABASE "{database}";')
-                self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
-        finally:
-            service_start(app_services_to_restart)
-
-    def _get_databases(self):
-        cmd = self._build_psql_cmd(
-            database="postgresql",
-            command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';",
-            psql_extra_options=[ "--tuples-only", "--no-align" ]
-        )
-        out = subprocess.check_output(cmd, env=self.environ, text=True)
-
-        return [line.strip() for line in out.splitlines()]
-
-    def _get_services_to_restart(self, databases: list[str]) -> list[str]:
-        services = set(_installed_apps()).intersection(databases)
-        logger.info("Stopping the apps using Postgresql")
-        return [
-            str(service)
-            for service, info in service_status(services).items()
-            if info and info["status"] == "running"
-        ]
-
-    def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
-        return [
+        psqlcmd = "SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';"
+        cmd = [
             "sudo",
             "-u",
             "postgres",
             "psql",
-            *psql_extra_options,
-            "--dbname",
-            database,
+            "--tuples-only",
+            "--no-align",
+            "--dbname=postgres",
             "--command",
-            command,
+            psqlcmd,
         ]
+        out = subprocess.check_output(cmd, env=environ, text=True)
 
-    def _run_psql(self, database: str, command: str):
-        cmd = self._build_psql_cmd(database, command)
-        subprocess.check_call(cmd, env=self.environ)
+        databases = [line.strip() for line in out.splitlines()]
+        for database in databases:
+            # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
+            cmd = [
+                "sudo",
+                "-u",
+                "postgres",
+                "psql",
+                "--dbname",
+                database,
+                "--command",
+                f'REINDEX DATABASE "{database}";',
+            ]
+            subprocess.check_call(cmd, env=environ)
+            cmd = [
+                "sudo",
+                "-u",
+                "postgres",
+                "psql",
+                "--dbname",
+                database,
+                "--command",
+                f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;',
+            ]
+            subprocess.check_call(cmd, env=environ)
