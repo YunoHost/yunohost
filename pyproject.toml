@@ -43,15 +43,17 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "gitpython",
+    "mock",
     "mypy",
+    "pytest",
+    "python-debian",
     "types-gevent",
     "types-passlib",
     "types-psutil",
     "types-pyYAML",
     "types-requests",
     "types-toml",
-    "pytest",
-    "mock",
 ]
 
 [tool.setuptools.dynamic]
