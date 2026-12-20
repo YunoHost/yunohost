@@ -63,11 +63,11 @@ class PostgreSQLMigration(Migration):
                 logger.info("No YunoHost app seem to require postgresql... Skipping!")
                 return
 
-        if not self.package_is_installed(f"postgresql-{self.previous_version}"):
+        if not self._package_is_installed(f"postgresql-{self.previous_version}"):
             logger.warning(m18n.n("migration_postgresql_previous_not_installed"))
             return
 
-        if not self.package_is_installed(f"postgresql-{self.target_version}"):
+        if not self._package_is_installed(f"postgresql-{self.target_version}"):
             raise YunohostValidationError(
                 "migration_postgresql_target_not_installed",
                 previous=self.previous_version,
@@ -75,12 +75,12 @@ class PostgreSQLMigration(Migration):
             )
 
         # Make sure there's a 15 cluster
-        if not self.cluster_is_installed(int(self.previous_version), "main"):
-            if self.cluster_is_installed(int(self.target_version), "main"):
+        if not self._cluster_is_installed(int(self.previous_version), "main"):
+            if self._cluster_is_installed(int(self.target_version), "main"):
                 logger.info(
                     f"Migration to version {self.target_version} looks already done, running the post-migrations steps"
                 )
-                self.run_post_migration(environ)
+                self._run_post_migration(environ)
             else:
                 logger.warning(
                     f"It looks like there's no active cluster for postgresql-{self.previous_version}, "
@@ -100,7 +100,7 @@ class PostgreSQLMigration(Migration):
         subprocess.check_call(["systemctl", "stop", "postgresql"])
         time.sleep(3)
 
-        if self.cluster_is_installed(self.target_version, "main"):
+        if self._cluster_is_installed(self.target_version, "main"):
             logger.warning(
                 f"PostgreSQL cluster {self.target_version}-main already exists. Renaming to {self.target_version}-renamed."
             )
@@ -117,7 +117,7 @@ class PostgreSQLMigration(Migration):
         psql_extensions_to_install = [
             ext.replace(f"-{self.previous_version}-", f"-{self.target_version}-")
             for ext in psql_extensions
-            if self.package_is_installed(ext)
+            if self._package_is_installed(ext)
         ]
         psql_extensions_to_install_str = str.join(" ", psql_extensions_to_install)
         if psql_extensions_to_install_str:
@@ -159,9 +159,9 @@ class PostgreSQLMigration(Migration):
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
 
-        self.run_post_migration(environ)
+        self._run_post_migration(environ)
 
-    def run_post_migration(self, environ: dict[str, str]):
+    def _run_post_migration(self, environ: dict[str, str]):
         return PostClusterMigrationOperator(environ).run()
 
     def _has_app_with_psql_resource(self) -> bool:
@@ -174,7 +174,7 @@ class PostgreSQLMigration(Migration):
                 return True
         return False
 
-    def package_is_installed(self, package_name):
+    def _package_is_installed(self, package_name):
         return (
             subprocess.run(
                 ["dpkg-query", "--no-pager", "-l", package_name],
@@ -184,7 +184,7 @@ class PostgreSQLMigration(Migration):
             == 0
         )
 
-    def cluster_is_installed(self, version: int, name: str) -> bool:
+    def _cluster_is_installed(self, version: int, name: str) -> bool:
         clusters_info = json.loads(subprocess.check_output(["pg_lsclusters", "--json"]))
         clusters = [
             [int(cluster["version"]), cluster["cluster"]] for cluster in clusters_info
