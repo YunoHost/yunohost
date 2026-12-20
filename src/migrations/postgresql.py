@@ -47,6 +47,9 @@ class PostgreSQLMigration(Migration):
     target_version: int
 
     def run(self):
+        environ = os.environ.copy()
+        environ["LC_ALL"] = "C"
+
         ynh_deps_cmd = "grep -A10 'ynh-deps' /var/lib/dpkg/status | grep -E 'Package:|Depends:' | grep -B1 postgresql"
         if (
             subprocess.run(
@@ -77,7 +80,7 @@ class PostgreSQLMigration(Migration):
                 logger.info(
                     f"Migration to version {self.target_version} looks already done, running the post-migrations steps"
                 )
-                self.run_post_migration()
+                self.run_post_migration(environ)
             else:
                 logger.warning(
                     f"It looks like there's no active cluster for postgresql-{self.previous_version}, "
@@ -93,9 +96,6 @@ class PostgreSQLMigration(Migration):
             raise YunohostValidationError(
                 "migration_not_enough_space", path="/var/lib/postgresql/"
             )
-
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
 
         subprocess.check_call(["systemctl", "stop", "postgresql"])
         time.sleep(3)
@@ -159,10 +159,10 @@ class PostgreSQLMigration(Migration):
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
 
-        self.run_post_migration()
+        self.run_post_migration(environ)
 
-    def run_post_migration(self):
-        return PostClusterMigrationOperator().run()
+    def run_post_migration(self, environ: dict[str, str]):
+        return PostClusterMigrationOperator(environ).run()
 
     def _has_app_with_psql_resource(self) -> bool:
         for app_info in app_list()["apps"]:
@@ -192,23 +192,24 @@ class PostgreSQLMigration(Migration):
         return [version, name] in clusters
 
 class PostClusterMigrationOperator():
+    def __init__(self, environ: dict[str, str]) -> None:
+        self.environ = environ
+
     def run(self):
         logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
 
         cmd = self._build_psql_cmd(
             database="postgres",
             command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1'",
             psql_extra_options=[ "--tuples-only", "--no-align" ]
         )
-        out = subprocess.check_output(cmd, env=environ, text=True)
+        out = subprocess.check_output(cmd, env=self.environ, text=True)
 
         databases = [line.strip() for line in out.splitlines()]
         for database in databases:
             # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
-            self._run_psql(database, f'REINDEX DATABASE "{database}";', environ)
-            self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;', environ)
+            self._run_psql(database, f'REINDEX DATABASE "{database}";')
+            self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
 
     def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
         return [
@@ -223,6 +224,6 @@ class PostClusterMigrationOperator():
             command,
         ]
 
-    def _run_psql(self, database: str, command: str, environ: dict[str, str]):
+    def _run_psql(self, database: str, command: str):
         cmd = self._build_psql_cmd(database, command)
-        subprocess.check_call(cmd, env=environ)
+        subprocess.check_call(cmd, env=self.environ)
