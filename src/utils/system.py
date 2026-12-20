@@ -27,8 +27,6 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
-from moulinette import Moulinette
-
 from debian import debian_support
 
 from ..utils.error import YunohostError
@@ -428,11 +426,6 @@ def aptitude_with_progress_bar(cmd: str) -> None:
     original_cmd = cmd
     cmd = f'LC_ALL=C DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none aptitude {cmd} --quiet=2 -o=Dpkg::Use-Pty=0 -o "APT::Status-Fd=$YNH_STDINFO"'
 
-    # If upgrading yunohost from the API, delay the Yunohost-api restart
-    # (this should be the last time we need it before bookworm, because on bookworm, yunohost-admin cookies will be persistent upon api restart)
-    if " yunohost " in cmd and Moulinette.interface.type == "api":
-        cmd = "YUNOHOST_API_RESTART_WILL_BE_HANDLED_BY_YUNOHOST=yes " + cmd
-
     logger.debug(f"Running: {cmd}")
 
     read, write = os.pipe()
@@ -472,3 +465,27 @@ def _apt_log_line_is_relevant(line: str) -> bool:
         "insserv: warning: current start runlevel",
     ]
     return bool(line.rstrip()) and all(i not in line.rstrip() for i in irrelevants)
+
+
+def get_ssh_ports(default: int = 22) -> list[int]:
+    """Return the list of SSH ports to use
+
+    Retrieve the SSH port from the sshd_config file or used the default
+    one if it's not defined.
+    """
+    # FIXME sshd_config could be configured with a socket and proxied to a port with systemd
+    try:
+        with open("/etc/ssh/sshd_config") as f:
+            ports = re.findall(
+                r"^[ \t]*Port[ \t]+([0-9]{2,5})[ \t]*(?:#.*)?$",
+                f.read(),
+                re.MULTILINE,
+            )
+        if not ports:
+            raise Exception("No match found for the Port statement in sshd_config ?")
+        return [int(port) for port in ports]
+    except Exception as e:
+        logger.debug(
+            f"Uhoh, failed to parse the current SSH port ? (returning {default} as default) Error: {e}"
+        )
+    return [default]

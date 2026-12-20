@@ -73,7 +73,7 @@ fi
 
 
 
-echo "$REPO ($NEW_VERSION) $CURRENT_RELEASE_TYPE; urgency=low"
+echo "$REPO ($NEW_VERSION) $NEW_RELEASE_TYPE; urgency=low"
 echo ""
 
 PREVIOUS_TAG="debian/$CURRENT_VERSION"

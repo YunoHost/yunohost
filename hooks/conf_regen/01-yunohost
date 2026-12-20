@@ -324,7 +324,7 @@ do_post_regen() {
     # Misc configuration / state files
     for file in /etc/yunohost/{*.yml,*.yaml,*.json,mysql,psql}; do
         if [ -f "$file" ]; then
-            if [ "$file" != "mdns.yml" ]; then
+            if [ "$file" != "/etc/yunohost/mdns.yml" ]; then
                 chown root:root "$file"
             fi
             chmod 600 "$file"
@@ -334,7 +334,6 @@ do_post_regen() {
     # Create ssh.app and sftp.app groups if they don't exist yet
     grep -q '^ssh.app:' /etc/group || groupadd ssh.app
     grep -q '^sftp.app:' /etc/group || groupadd sftp.app
-
 
     # Reload systemd if any system service was touched
     if [[ "$regen_conf_files" =~ "/etc/systemd/system" ]]; then

@@ -1,3 +1,128 @@
+yunohost (13.0.12) stable; urgency=low
+
+  - helpers: nodejs: Update n to 12.0.0 (d9eb1a1e5, 3df1286ff)
+  - locales: Translations updated for French, Galician, Kabyle, Turkish, Ukrainian
+  - upgrade: migration: python: Synapse venv can be upgraded now automatically (9dcaefc0b)
+  - upgrade: migration: trixie: Remove beta and update early date (cabcf2cc1)
+  - refactoring: locales: Sort locale files (2ea36a7f2)
+  - Merge branch 'trixie' into dev (fba4474d3)
+  - dev tools: pyproject: dependencies: Reference moulinette dev branch, not trixie (312e56dbc)
+  - dev tools: gitignore: Add debhelper and pybuild stuff (c9e42dc11)
+  - dev tools: gitignore: Add missing doc files (b3254eefe)
+  - dev tools: pyproject: Fix project name, license, urls (6fabf24cd)
+  - dev tools: pyproject: Fix setuptools with dynamic version (05ec9df2e)
+  - dev tools: debian: Use pybuild to properly build the python package (e66831121)
+  - dev tools: autofix: Sort locale files (669868855)
+  - dev tools: readme: Fix url to codeql workflow (7b4d160e7)
+  - dev tools: tox: use_develop = true (29bb52d9a)
+  - dev tools: Allow using an alternate actionsmap on CLI for development ([#2416](http://github.com/YunoHost/yunohost/pull/2416))
+  - dev tools: ci: Run on bookworm branch (88b054a26)
+  - fix: doc: typo in command help message ([#2398](http://github.com/YunoHost/yunohost/pull/2398))
+  - fix: locales: Restore missing comma in locales/fr.json (cae23c661)
+  - fix: restore: app: when app settings changed by resources ([#2388](http://github.com/YunoHost/yunohost/pull/2388))
+  - fix: settings: tmpfs: Workaround to set a settings with visible value (15e88bd21)
+  - fix: settings: tmpfs: local-fs failed if tmp.mount masked and tmp is in fstab ([#2401](http://github.com/YunoHost/yunohost/pull/2401))
+  - fix: doc: Custom registrar url often results in a 404 error   ([#2419](http://github.com/YunoHost/yunohost/pull/2419))
+  - fix: helpers: php: Default php version is now 8.4 (c32404104)
+  - fix: ruby: Avoid ruby upgrade failure (67c3a6ed9)
+  - fix: hooks: restore: Fix shellcheck warning about cp (907406fbc)
+  - fix: user: Reserved administrative mail aliases can be claimed by any user via case variation ([#2426](http://github.com/YunoHost/yunohost/pull/2426))
+  - fix: configpanel: KeyError in config panel from CLI with visible field #2483 (8b4b9a7c7)
+  - fix: configpanel: Accept negative value for number in form  ([#2411](http://github.com/YunoHost/yunohost/pull/2411))
+  - fix: conf: php: Re-enable http2 now nginx has been patched (626e4f85d)
+  - fix: conf: fail2ban: Update failregex and daemon for postfix-sasl.conf - #2349⁠ (76dda329f)
+  - fix: conf: ssh: Ignore commented Port lines in sshd_config and alert on unsecure ports number ([#2430](http://github.com/YunoHost/yunohost/pull/2430))
+  - fix: upgrade: migration: Avoid mangle /etc/apt/sources.list (9bc59e9e2)
+  - fix: upgrade: migration:  ssh restart at end of trixie migration (issues#2932, 1b8ab68b1)
+  - fix: upgrade: migration: postgresql: Quote db name in postgresql migration (47fb89dbc)
+  - fix: upgrade: src: app_catalog: Fix url to apps catalog (ea173b7df)
+  - fix: upgrade: apt: Restart nginx and yunohost-api if needed after upgrade ([#2412](http://github.com/YunoHost/yunohost/pull/2412), f8a627140)
+
+  Thanks to all contributors <3 ! (Alekseï, Atakan Doğan Özban, ButterflyOfFire, Christophe Henry, DeMiro5001, Emir, ewilly, Félix Piédallu, José M, Josue-T, Josué Tille, ljf, oleole39, orhtej2, p-w, ppr, quartztester, Salamandar, Tekhne, Thomas, tmb)
+
+ -- ljf <ljf@yunohost.org>  Thu, 17 Dec 2026 10:26:41 +0100
+
+yunohost (13.0.11) testing; urgency=medium
+
+  - security(fix): Patch trixie nginx conf until we get patch on nginx ([#2404](http://github.com/YunoHost/yunohost/pull/2404))
+  - security(fix): Update failregex and daemon for postfix-sasl.conf - #2349⁠ (e05201406)
+  - locales(fix): Restore missing comma in locales/fr.json (dd0ba9fcd)
+  - cli(fix): typo in command help message ([#2398](http://github.com/YunoHost/yunohost/pull/2398))
+  - mail(fix): secondary mx (dd9bb3515)
+  - locales(fix): json syntax error in eu.json (722f2168e)
+  - regenconf(fix): local-fs failed if tmp.mount masked and tmp is in fstab ([#2401](http://github.com/YunoHost/yunohost/pull/2401))
+  - resources(fix): port resource: take secondary ports into account (35a678727)
+
+  Thanks to all contributors <3 ! (DeMiro5001, Emir, Florent, Holger Brunn, ljf, oleole39)
+
+ -- ljf <ljf@yunohost.org>  Thu, 19 Nov 2026 00:47:18 +0100
+
+yunohost (13.0.10) testing; urgency=low
+
+  - [fix] yunomdns service has no permission to access its config ([#2390](http://github.com/YunoHost/yunohost/pull/2390))
+  - [enh] Remove deprecated postfix features ([#2386](http://github.com/YunoHost/yunohost/pull/2386))
+  - Implement mail quota warning message ([#2385](http://github.com/YunoHost/yunohost/pull/2385))
+  - Fix sieve filter configuration (305dc8fce)
+  - [fix] Add Content-Type header with charset to admin emails (6f8657d9e)
+  - Merge branch 'dev' into trixie (47c5d3c18)
+  - [enh] Configure tmpsfs in postinstall (bbe4990ad)
+  - [fix] Missing help (c5424dc1f)
+  - [fix] linter (df9839d4a)
+  - [fix] Workaround to set a settings with visible attribute (4ce9d9037)
+  - [fix] Workaround to set a settings with visible value (04baf875e)
+  - [fix] Don't display header if no question (f4b053a18)
+  - [enh] Display the tmpfs help before success log (966ef9c60)
+  - Remove legacy translation string for migration (5f5ae2ceb)
+  - workflows: Add build deb package workflow (eae902710)
+  - workflows: build: Use ubuntu-26.04 (3b20aecdd)
+  - workflows: build: allow archive (337602b71)
+  - workflows: build: Fix stable / unstable test (4f7d46195)
+
+  Thanks to all contributors <3 ! (ajoe, Josue-T, Josué Tille, ljf, ljf (zamentur), zamentur)
+
+ -- Félix Piédallu <felix@piedallu.me>  Fri, 13 Nov 2026 14:01:13 +0100
+
+yunohost (13.0.9) testing; urgency=low
+
+  - conf: nginx: Indicate email address as default identifier in mail autoconfig (4af6cf1f4)
+  - conf: dovecot: Be able to login with any email alias (98d76bdbc)
+  - conf: dovecot: Cleanup debugging value in config file (b53711d47)
+  - conf: dovecot: Add missing user mapping in dovecot (1de88f257)
+  - conf: dovecot: Fix pop3 support (254e38741)
+  - conf: dovecot: Fix user quota (72ce493c1)
+  - conf: dovecot: remove legacy doveco-ldap.conf (3dd10f8ec)
+  - conf: postfix: Remove legacy ldap-domains.cf (511fd3571)
+  - conf: postfix: Use the maildrop attribute (594585020)
+  - migrations: Add migration for ldap maildrop field (40027fd66)
+  - portal, user: maildrop should be an email (9609adec9)
+  - migrations, portal, user: Add workaround for maildrop field used as email in nextcloud (0a9c93a63)
+  - Rename m0040_migrate_ldap_maildrop_filed.py to m0040_migrate_ldap_maildrop_field.py (0d61432c8)
+  - fix: rename locale after migration renaming (10324a09f)
+  - [fix] Support mail migration rerun (fc11ce197)
+  - [fix] dovecot-pop3d is not a yunohost requirement (2d0395a60)
+  - [fix] Set main drop mail at the end after adding a mail forward (a43213e61)
+  - code linting (d1306d1ca)
+  - conf_regen: apt: Ensure GPG key permissions to 644 (e79faa075)
+  - migrations: Revert faulty merge from dev (8d2f60c16)
+  - [fix] Yunohost dyndns update unable to ping dur to @setuid filtering (7941ac4f1)
+  - [enh] Move comments (cc171476b)
+  - [enh] Improve comments (ba232d1f0)
+  - Remove disclaimer for venv migration ([#2374](http://github.com/YunoHost/yunohost/pull/2374))
+  - Migrations: postgresql: Rename target cluster instead of deleting it ([#2350](http://github.com/YunoHost/yunohost/pull/2350))
+  - lint: fix issue in postgresql.py (too many blank lines) (c9cbef58b)
+  - [enh] Update nginx ciphers (17dbcf5d1)
+  - [enh] Update ciphers for postfix and dovecot (7cbbb2340)
+  - [enh] Update ssh kex algo for trixie (af1c5878a)
+  - [enh] Support postgresql cluster migration with postgis (57759dbd6)
+  - [fix] Support pgvector migration (bc65f3bcd)
+  - [enh] Do one apt install instead of 2 (4337e52d4)
+  - [fix] psql migration fail if no extension is installed (9a6b1cf87)
+  - i18n: Translations updated for Basque, French, Galician, Hungarian, Italian, Occitan, Persian, Portuguese, Russian, Ukrainian
+
+  Thanks to all contributors <3 ! (Alekseï, Éric Gaspar, Florent, HgO, José M, Josué Tille, ljf, ppr, Quentí, Salame Turco, Simon F, tituspijean, xabirequejo, نادکارو)
+
+ -- Félix Piédallu <felix@piedallu.me>  Mon, 26 Oct 2026 13:37:00 +0100
+
 yunohost (13.0.8) testing; urgency=low
 
   - cli: BREAKING CHANGE: Normalize casing of `--force` shorthand in `app` cli (53ddd94de)
@@ -27,6 +152,68 @@ yunohost (13.0.7) testing; urgency=medium
   Thanks to all contributors <3 ! (Alekseï, Florent, Félix Piédallu, Jonatan Nyberg, Josue-T, José M, Kayou, axolotle, g-rppl, kay0u, leinaduhcs, orhtej2, ppr, ljf (zamentur))
 
  -- ljf <ljf@yunohost.org>  Fri, 04 Sep 2026 02:03:47 +0200
+
+yunohost (12.1.45) stable; urgency=low
+
+  - security(fix): nginx not always restarted ([#2425](http://github.com/YunoHost/yunohost/pull/2425))
+
+  Thanks to all contributors <3 ! (ljf)
+
+ -- ljf <ljf@yunohost.org>  Tue, 15 Dec 2026 18:54:13 +0100
+
+yunohost (12.1.44) stable; urgency=low
+
+  - migrations: trixie: fix ssh restart at end of trixie migration ([#2932](http://github.com/YunoHost/yunohost/pull/2932))
+  - migrations: trixie: Format file (align with dev branch) (1cd6bcad1)
+  - utils: resources: backport #2407 - fix ruby upgrade (7436bbc34)
+  - utils: resources: fix lint (blank line) (e008bc906)
+  - migrations: trixie: [fix] Avoid mangle /etc/apt/sources.list (a4d3eb7a6)
+  - hooks: restore: Fix shellcheck warning about cp (ae7a43763)
+  - pyproject: Depend on moulinette on branch bookworm (3d345c8c9)
+  - workflows: Run on bookworm branch (7fbdcd39c)
+  - migrations: trixie: [fix] Warn about unpredictable network interfaces name (bca365e70)
+  - Revert "[fix] Patch bookworm nginx conf until we get patch on nginx (#2403)" (e35ab7a93)
+  - i18n: Translations updated for French
+
+  Thanks to all contributors <3 ! (Josué Tille, ljf, orhtej2, ppr, Thomas)
+
+ -- Félix Piédallu <felix@piedallu.me>  Sun, 13 Dec 2026 11:16:56 +0100
+
+yunohost (12.1.43) stable; urgency=medium
+
+  - regenconf(fix): local-fs failed if tmp.mount masked and tmp is in fstab ([#2401](http://github.com/YunoHost/yunohost/pull/2401))
+  - security(fix): Patch bookworm nginx conf until we get patch on nginx ([#2403](http://github.com/YunoHost/yunohost/pull/2403))
+  - security(fix): Update failregex and daemon for postfix-sasl.conf - #2349⁠ (76dda329f)
+  - cli(fix): typo in command help message ([#2398](http://github.com/YunoHost/yunohost/pull/2398))
+
+  Thanks to all contributors <3 ! (DeMiro5001, ljf, oleole39)
+
+ -- ljf <ljf@yunohost.org>  Wed, 18 Nov 2026 23:46:27 +0100
+
+yunohost (12.1.42) stable; urgency=low
+
+  - tests: process: Remove flappy cat:doesntexists test (1928e7b31)
+  - Make GPG key optional in apt extra repo helper ([#2355](http://github.com/YunoHost/yunohost/pull/2355))
+  - fix(actionsmap): missing 'name' key for disk info (e0a6a452d)
+  - [enh] Add portal API doc (c486a819d)
+  - [fix] Bad regex + fullname support in user imports ([#2332](http://github.com/YunoHost/yunohost/pull/2332))
+  - [fix] No SSH with public key after trixie migration ([#2351](http://github.com/YunoHost/yunohost/pull/2351))
+  - migrations: trixie: apt: split atomic .replace with multiple .replace ([#2363](http://github.com/YunoHost/yunohost/pull/2363))
+  - doc: Modernizing python (32dc42e63)
+  - [fix] No hooks triggered during firewall reload (cb7c9a8ea)
+  - migrations: trixie: Remove legacy apt sources file (a437f4b0a)
+  - [CI] Reformat / remove stale translated strings ([#2369](http://github.com/YunoHost/yunohost/pull/2369))
+  - [enh] New single validation mechanism for settings (c9307f6b8)
+  - [enh] Support tmpfs (4da430d3d)
+  - [fix] Workaround to set a settings with visible value (15e88bd21)
+  - Update n to 11.0.0 (3df1286ff)
+  - Fix app restore when app settings changed by resources ([#2388](http://github.com/YunoHost/yunohost/pull/2388))
+  - [fix] Restore missing comma in locales/fr.json (cae23c661)
+  - i18n: Translations updated for Basque, French, Galician, Hungarian, Italian, Occitan, Persian, Portuguese, Russian, Ukrainian
+
+  Thanks to all contributors <3 ! (Alekseï, Emir, Éric Gaspar, HgO, José M, Josue-T, ljf, ljf (zamentur), ppr, Quentí, Salame Turco, Simon F, tituspijean, xabirequejo, zamentur, نادکارو)
+
+ -- Félix Piédallu <felix@piedallu.me>  Sun, 15 Nov 2026 12:02:14 +0100
 
 yunohost (12.1.41.2) stable; urgency=low
 
