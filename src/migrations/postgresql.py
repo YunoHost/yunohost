@@ -232,7 +232,7 @@ class PostClusterMigrationOperator():
         logger.info("Stopping the apps using Postgresql")
         return [
             str(service)
-            for service, info in service_status(services).items()
+            for service, info in service_status(services, force_return_list=True).items()
             if info and info["status"] == "running"
         ]
 

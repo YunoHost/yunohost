@@ -347,7 +347,7 @@ def service_disable(names):
             raise YunohostError("service_disable_failed", service=name)
 
 
-def service_status(names=[]):
+def service_status(names=[], force_return_list: bool = False):
     """
     Show status information about one or more services (all by default)
 
@@ -383,7 +383,7 @@ def service_status(names=[]):
         s: _get_and_format_service_status(s, infos) for s, infos in services.items()
     }
 
-    if len(names) == 1:
+    if len(names) == 1 and not force_return_list:
         return output[names[0]]
     return output
 
