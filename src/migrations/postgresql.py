@@ -38,7 +38,6 @@ from ..utils.system import (
 
 logger = getLogger("yunohost.migration")
 
-
 class PostgreSQLMigration(Migration):
     "Migrate DBs between Postgresql versions after migrating to a new Debian version"
 
