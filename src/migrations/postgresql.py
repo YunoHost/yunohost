@@ -197,42 +197,32 @@ class PostClusterMigrationOperator():
         environ = os.environ.copy()
         environ["LC_ALL"] = "C"
 
-        psqlcmd = "SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';"
-        cmd = [
-            "sudo",
-            "-u",
-            "postgres",
-            "psql",
-            "--tuples-only",
-            "--no-align",
-            "--dbname=postgres",
-            "--command",
-            psqlcmd,
-        ]
+        cmd = self._build_psql_cmd(
+            database="postgres",
+            command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1'",
+            psql_extra_options=[ "--tuples-only", "--no-align" ]
+        )
         out = subprocess.check_output(cmd, env=environ, text=True)
 
         databases = [line.strip() for line in out.splitlines()]
         for database in databases:
             # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
-            cmd = [
-                "sudo",
-                "-u",
-                "postgres",
-                "psql",
-                "--dbname",
-                database,
-                "--command",
-                f'REINDEX DATABASE "{database}";',
-            ]
-            subprocess.check_call(cmd, env=environ)
-            cmd = [
-                "sudo",
-                "-u",
-                "postgres",
-                "psql",
-                "--dbname",
-                database,
-                "--command",
-                f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;',
-            ]
-            subprocess.check_call(cmd, env=environ)
+            self._run_psql(database, f'REINDEX DATABASE "{database}";', environ)
+            self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;', environ)
+
+    def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
+        return [
+            "sudo",
+            "-u",
+            "postgres",
+            "psql",
+            *psql_extra_options,
+            "--dbname",
+            database,
+            "--command",
+            command,
+        ]
+
+    def _run_psql(self, database: str, command: str, environ: dict[str, str]):
+        cmd = self._build_psql_cmd(database, command)
+        subprocess.check_call(cmd, env=environ)
