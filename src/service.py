@@ -152,7 +152,7 @@ def service_remove(name):
 
 
 @is_unit_operation(flash=True)
-def service_start(names):
+def service_start(names: str | list[str]):
     """
     Start one or more services
 
@@ -180,7 +180,7 @@ def service_start(names):
 
 
 @is_unit_operation(flash=True)
-def service_stop(names):
+def service_stop(names: str | list[str]):
     """
     Stop one or more services
 
