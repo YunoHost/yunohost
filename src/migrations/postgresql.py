@@ -27,8 +27,9 @@ from logging import getLogger
 from moulinette import m18n
 
 from ..app import app_list
+from ..service import service_start, service_status, service_stop
 from ..tools import Migration
-from ..utils.app_utils import _get_manifest_of_app
+from ..utils.app_utils import _get_manifest_of_app, _installed_apps
 from ..utils.error import YunohostValidationError
 from ..utils.system import (
     aptitude_with_progress_bar,
@@ -196,13 +197,20 @@ class PostClusterMigrationOperator():
         self.environ = environ
 
     def run(self):
-        logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
-
         databases = self._get_databases()
-        for database in databases:
-            # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
-            self._run_psql(database, f'REINDEX DATABASE "{database}";')
-            self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
+        app_services_to_restart = self._get_services_to_restart(databases)
+        try:
+            # Stop the services before restarting to avoid deadlocks with databases.
+            # See: https://github.com/YunoHost/issues/issues/2944
+            service_stop(app_services_to_restart)
+
+            logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
+            for database in databases:
+                # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
+                self._run_psql(database, f'REINDEX DATABASE "{database}";')
+                self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
+        finally:
+            service_start(app_services_to_restart)
 
     def _get_databases(self):
         cmd = self._build_psql_cmd(
@@ -213,6 +221,15 @@ class PostClusterMigrationOperator():
         out = subprocess.check_output(cmd, env=self.environ, text=True)
 
         return [line.strip() for line in out.splitlines()]
+
+    def _get_services_to_restart(self, databases: list[str]) -> list[str]:
+        services = set(_installed_apps()).intersection(databases)
+        logger.info("Stopping the apps using Postgresql")
+        return [
+            str(service)
+            for service, info in service_status(services).items()
+            if info and info["status"] == "running"
+        ]
 
     def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
         return [
