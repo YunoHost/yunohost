@@ -42,7 +42,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-tests = [
+dev = [
     "mypy",
     "types-gevent",
     "types-passlib",
