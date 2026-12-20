@@ -89,6 +89,10 @@ class PostgreSQLMigration(Migration):
                 )
             return
 
+        self._migrate_cluster(environ)
+        self._run_post_migration(environ)
+
+    def _migrate_cluster(self, environ: dict[str, str]):
         used_space = space_used_by_directory(
             f"/var/lib/postgresql/{self.previous_version}", follow_symlinks=False
         )
@@ -159,8 +163,6 @@ class PostgreSQLMigration(Migration):
         )
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
-
-        self._run_post_migration(environ)
 
     def _run_post_migration(self, environ: dict[str, str]):
         return PostClusterMigrationOperator(environ).run()
