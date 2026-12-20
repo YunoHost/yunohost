@@ -198,18 +198,21 @@ class PostClusterMigrationOperator():
     def run(self):
         logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
 
-        cmd = self._build_psql_cmd(
-            database="postgres",
-            command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1'",
-            psql_extra_options=[ "--tuples-only", "--no-align" ]
-        )
-        out = subprocess.check_output(cmd, env=self.environ, text=True)
-
-        databases = [line.strip() for line in out.splitlines()]
+        databases = self._get_databases()
         for database in databases:
             # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
             self._run_psql(database, f'REINDEX DATABASE "{database}";')
             self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
+
+    def _get_databases(self):
+        cmd = self._build_psql_cmd(
+            database="postgres",
+            command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';",
+            psql_extra_options=[ "--tuples-only", "--no-align" ]
+        )
+        out = subprocess.check_output(cmd, env=self.environ, text=True)
+
+        return [line.strip() for line in out.splitlines()]
 
     def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
         return [
