@@ -225,6 +225,9 @@ class PostClusterMigrationOperator():
         return [line.strip() for line in out.splitlines()]
 
     def _get_services_to_restart(self, databases: list[str]) -> list[str]:
+        # FIXME: this does not list every services based on databases (actually app names).
+        # because we don't have a list of services per app (we may in the future when
+        # we have declarative ways to add services, maybe with packaging v3).
         services = set(_installed_apps()).intersection(databases)
         logger.info("Stopping the apps using Postgresql")
         return [
