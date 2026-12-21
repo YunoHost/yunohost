@@ -43,6 +43,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "babel",
     "gitpython",
     "mock",
     "mypy",

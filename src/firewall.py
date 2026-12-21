@@ -26,11 +26,11 @@ from typing import Any, Literal, TypedDict
 
 import miniupnpc
 import yaml
-from moulinette import m18n
 
 from .regenconf import regen_conf
 from .service import _run_service_command
 from .utils.error import YunohostError, YunohostValidationError
+from .utils.i18n import m18n
 from .utils.system import get_ssh_ports
 
 logger: Any = getLogger("yunohost.firewall")
