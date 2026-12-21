@@ -303,7 +303,8 @@ class Authenticator(BaseAuthenticator):  # type: ignore
         if not infos:
             raise YunohostAuthenticationError("unable_authenticate")
 
-        if infos["host"] != request.get_header("host"):
+        request_host = request.get_header("host")
+        if infos["host"] != request_host and not request_host.endswith(f".{infos['host']}"):
             raise YunohostAuthenticationError("unable_authenticate")
 
         if not user_is_allowed_on_domain(infos["user"], infos["host"]):
