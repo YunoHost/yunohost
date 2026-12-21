@@ -26,6 +26,6 @@ licenseheaders \
     -o "YunoHost Contributors" \
     -n "YunoHost" \
     -u "https://yunohost.org" \
-    -t ./agplv3.tpl \
+    -t ./maintenance/agplv3.tpl \
     --current-year \
-    -f ../src/*.py ../src/{utils,diagnosers,authenticators}/*.py
+    -f ./src/*.py ./src/{utils,diagnosers,authenticators}/*.py
