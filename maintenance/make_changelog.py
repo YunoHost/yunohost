@@ -17,7 +17,9 @@ class Project:
         self.path = path
         self.repo = git.Repo.init(self.path)
         self.changelog_file = self.path / "debian" / "changelog"
-        self.changelog = debian.changelog.Changelog(file=self.changelog_file.read_text())
+        self.changelog = debian.changelog.Changelog(
+            file=self.changelog_file.read_text()
+        )
 
     def get_git_author(self) -> git.Actor:
         reader = self.repo.config_reader()
@@ -61,14 +63,20 @@ class Project:
         yield from self.repo.iter_commits(rev=f"{old}..HEAD", first_parent=True)
 
 
-def filter_authors(authors: set[git.Actor], release_author: git.Actor) -> set[git.Actor]:
+def filter_authors(
+    authors: set[git.Actor], release_author: git.Actor
+) -> set[git.Actor]:
     # Make list of authors unique by name AND email.
     # Could be simplified i guess?
-    unique_names = {release_author.name, "github-actions[bot]", "yunohost-bot", "weblate"}
+    unique_names = {
+        release_author.name,
+        "github-actions[bot]",
+        "yunohost-bot",
+        "weblate",
+    }
     unique_emails = {release_author.email, "noreply@github.com"}
     unique_authors = set()
     for author in authors:
-
         if str(author.name).lower() in unique_names:
             unique_emails.add(str(author.email).lower())
             continue
@@ -82,30 +90,36 @@ def filter_authors(authors: set[git.Actor], release_author: git.Actor) -> set[gi
     return unique_authors
 
 
-def add_commit(name: str, commit: git.Commit) -> tuple[list[git.Actor], list[str], list[str]]:
+def add_commit(
+    name: str, commit: git.Commit
+) -> tuple[list[git.Actor], list[str], list[str]]:
     """returns list of authors, list of changes, list of translations"""
-    subject = commit.summary if isinstance(commit.summary, str) else commit.summary.decode(errors="replace")
+    subject = (
+        commit.summary
+        if isinstance(commit.summary, str)
+        else commit.summary.decode(errors="replace")
+    )
 
     authors = [commit.author, commit.committer, *commit.co_authors]
     translations = []
     changes = []
 
     # First handle translation commits
-    if (match := re.match(r"^Translated using Weblate \((.*)\)", subject)):
+    if match := re.match(r"^Translated using Weblate \((.*)\)", subject):
         locale = match.group(1)
         translations = [locale]
 
     elif subject.startswith("Translations update from Weblate"):
         pass
 
-    elif (match := re.match(r"^Merge pull request #([0-9]*)", subject)):
+    elif match := re.match(r"^Merge pull request #([0-9]*)", subject):
         pr = match.group(1)
         pr_link = f"[#{pr}](http://github.com/YunoHost/{name}/pull/{pr}"
         # BODY="$(git show -s "$COMMIT" --pretty="%b")"
         body = "some_body"
         changes = [f"- {body} ({pr_link}) "]
 
-    elif (match := re.match(r"(.*) #([0-9]*)$", subject)):
+    elif match := re.match(r"(.*) #([0-9]*)$", subject):
         title = match.group(1)
         pr = match.group(2)
         pr_link = f"[#{pr}](http://github.com/YunoHost/{name}/pull/{pr}"
@@ -121,7 +135,13 @@ def add_commit(name: str, commit: git.Commit) -> tuple[list[git.Actor], list[str
 def main() -> None:
     parser = argparse.ArgumentParser()
     current = Path(__file__).parent.parent.resolve()
-    parser.add_argument("-p", "--project", type=Path, default=current, help="Path to the root of the project")
+    parser.add_argument(
+        "-p",
+        "--project",
+        type=Path,
+        default=current,
+        help="Path to the root of the project",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.DEBUG)
@@ -142,14 +162,17 @@ def main() -> None:
         all_translations.update(translations)
 
     if all_translations:
-        all_changes.append(f"- i18n: Translations updated for {", ".join(sorted(all_translations))}")
-
+        all_changes.append(
+            f"- i18n: Translations updated for {', '.join(sorted(all_translations))}"
+        )
 
     all_authors = filter_authors(all_authors, release_author)
     author_names = {str(author.name) for author in all_authors}
     if all_authors:
         all_changes.append("")
-        all_changes.append(f"Thanks to all contributors <3 ! ({", ".join(sorted(author_names))})")
+        all_changes.append(
+            f"Thanks to all contributors <3 ! ({', '.join(sorted(author_names))})"
+        )
 
     project.write("x.y.z", release_author, all_changes)
 
