@@ -29,7 +29,7 @@ from moulinette import m18n
 from ..app import app_list
 from ..service import service_start, service_status, service_stop
 from ..tools import Migration
-from ..utils.app_utils import _get_manifest_of_app, _installed_apps
+from ..utils.app_utils import _get_app_settings, _get_manifest_of_app, _installed_apps
 from ..utils.error import YunohostValidationError
 from ..utils.system import (
     aptitude_with_progress_bar,
@@ -202,6 +202,7 @@ class PostClusterMigrationOperator():
         databases = self._get_databases()
         app_services_to_restart = self._get_services_to_restart(databases)
         try:
+            logger.info("Stopping the apps using Postgresql")
             # Stop the services before restarting to avoid deadlocks with databases.
             # See: https://github.com/YunoHost/issues/issues/2944
             service_stop(app_services_to_restart)
@@ -212,6 +213,7 @@ class PostClusterMigrationOperator():
                 self._run_psql(database, f'REINDEX DATABASE "{database}";')
                 self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
         finally:
+            logger.info("Restarting the apps using Postgresql")
             service_start(app_services_to_restart)
 
     def _get_databases(self):
@@ -222,19 +224,7 @@ class PostClusterMigrationOperator():
         )
         out = subprocess.check_output(cmd, env=self.environ, text=True)
 
-        return [line.strip() for line in out.splitlines()]
-
-    def _get_services_to_restart(self, databases: list[str]) -> list[str]:
-        # FIXME: this does not list every services based on databases (actually app names).
-        # because we don't have a list of services per app (we may in the future when
-        # we have declarative ways to add services, maybe with packaging v3).
-        services = set(_installed_apps()).intersection(databases)
-        logger.info("Stopping the apps using Postgresql")
-        return [
-            str(service)
-            for service, info in service_status(services, force_return_list=True).items()
-            if info and info["status"] == "running"
-        ]
+        return [stripped_line for line in out.splitlines() if (stripped_line := line.strip())]
 
     def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
         return [
@@ -252,3 +242,67 @@ class PostClusterMigrationOperator():
     def _run_psql(self, database: str, command: str):
         cmd = self._build_psql_cmd(database, command)
         subprocess.check_call(cmd, env=self.environ)
+
+    def _get_services_to_restart(self, databases: list[str]) -> list[str]:
+        services_by_users = self._get_services_by_user()
+        apps = self.get_apps_for_databases(databases)
+        services = [
+            user_service
+            for user, user_services in services_by_users.items()
+            if user in apps # Most apps run systemd services with `User=__APP__`, rely on this.
+            for user_service in user_services
+        ]
+
+        if not services:
+            return []
+
+        # Now ensure these apps are running. Use the service_status function for that.
+        return [
+            str(service)
+            for service, info in service_status(services, force_return_list=True).items()
+            if info and info["status"] == "running"
+        ]
+
+    def get_apps_for_databases(self, databases: list[str]) -> set[str]:
+        apps: set[str] = set()
+
+        for app in _installed_apps():
+            settings = _get_app_settings(app)
+            if settings.get("db_name", None) in databases:
+                # check that the app uses postgresql
+                app_manifest = _get_manifest_of_app(app)
+                if (
+                    app_manifest.get("resources", {}).get("database", {}).get("type", None)
+                    == "postgresql"
+                ):
+                    apps.add(app)
+        return apps
+
+    def _get_services_by_user(self):
+        cmd = [
+            "systemctl",
+            "show",
+            "--property=User,Id",
+            "--value",
+            "*"
+        ]
+        out = subprocess.check_output(cmd, text=True, universal_newlines=True)
+
+        services_by_users: dict[str, list[str]] = {}
+        for service_info in out.split("\n\n"):
+            parts = [stripped_part for part in service_info.split("\n") if (stripped_part := part.strip())]
+
+            if len(parts) != 2:
+                continue
+
+            user, service_id = parts
+
+            service_id = service_id.replace(".service", "")
+
+            if not service_id: # Can this happen?
+                continue
+
+            services_by_users.setdefault(user, [])
+            services_by_users[user].append(service_id)
+
+        return services_by_users
