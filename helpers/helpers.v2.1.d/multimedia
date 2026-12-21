@@ -67,12 +67,7 @@ ynh_multimedia_build_main_dir() {
     # are created/deleted in the future...
 
     ## Application des droits étendus sur le dossier multimedia.
-    # Droit d'écriture pour le groupe et le groupe multimedia en acl et droit de lecture pour other:
-    setfacl -RnL -m g:$MEDIA_GROUP:rwX,g::rwX,o:r-X "$MEDIA_DIRECTORY" || true
-    # Application de la même règle que précédemment, mais par défaut pour les nouveaux fichiers.
-    setfacl -RnL -m d:g:$MEDIA_GROUP:rwX,g::rwX,o:r-X "$MEDIA_DIRECTORY" || true
-    # Réglage du masque par défaut. Qui garantie (en principe...) un droit maximal à rwx. Donc pas de restriction de droits par l'acl.
-    setfacl -RL -m m::rwx "$MEDIA_DIRECTORY" || true
+    ynh_multimedia_set_acl "$MEDIA_GROUP" "$MEDIA_DIRECTORY"
 }
 
 # Add a directory in `yunohost.multimedia`
@@ -96,12 +91,7 @@ ynh_multimedia_addfolder() {
     ln -sfn "$source_dir" "$MEDIA_DIRECTORY/$dest_dir"
 
     ## Application des droits étendus sur le dossier ajouté
-    # Droit d'écriture pour le groupe et le groupe multimedia en acl et droit de lecture pour other:
-    setfacl -RnL -m g:$MEDIA_GROUP:rwX,g::rwX,o:r-X "$source_dir"
-    # Application de la même règle que précédemment, mais par défaut pour les nouveaux fichiers.
-    setfacl -RnL -m d:g:$MEDIA_GROUP:rwX,g::rwX,o:r-X "$source_dir"
-    # Réglage du masque par défaut. Qui garantie (en principe...) un droit maximal à rwx. Donc pas de restriction de droits par l'acl.
-    setfacl -RL -m m::rwx "$source_dir"
+    ynh_multimedia_set_acl "$MEDIA_GROUP" "$MEDIA_DIRECTORY"
 }
 
 # Add an user to the multimedia group, in turn having write permission in multimedia directories
@@ -112,4 +102,64 @@ ynh_multimedia_addfolder() {
 ynh_multimedia_addaccess() {
     groupadd -f $MEDIA_GROUP
     usermod -a -G $MEDIA_GROUP "$1"
+}
+
+# Apply extended rights to a given folder recursively according to the filesystem it is stored on
+#
+# usage: ynh_multimedia_set_acl group directory
+#
+# | arg: directory - the directory path to which recursively setting the required ACLs.
+ynh_multimedia_set_acl() {
+
+    # ============ Argument parsing =============
+    local -A args_array=([g]=group= [d]=directory=)
+    local group
+    local directory
+    ynh_handle_getopts_args "$@"
+    # ===========================================
+
+    ## Application des droits étendus sur le dossier multimedia.
+    if ! $(sudo tune2fs -l "$MEDIA_DIRECTORY" | grep "Default mount options:" | grep -q daod); then
+        ynh_print_warn "Media directory's filesystem has no ACL support"
+    media_directory_filesystem=$(df -P -T $MEDIA_DIRECTORY | tail -n +2 | awk '{print $2}')
+
+    case $media_directory_filesystem in
+
+      nfs)
+        # Check whether NFS ACL support package is installed
+        if ! $(dpkg-query -Wf'${db:Status-abbrev}' nfs4-acl-tools 2>/dev/null | grep -q '^i'); then
+            ynh_print_info "Installing ACL support for NFS"
+            sudo apt -y nfs4-acl-tools
+        fi
+        # Droit d'écriture pour le groupe et le groupe multimedia en acl et droit de lecture pour other:
+        nfs4_setfacl -RnL -m g:$group:rwX,g::rwX,o:r-X "$directory" || true
+        # Application de la même règle que précédemment, mais par défaut pour les nouveaux fichiers.
+        nfs4_setfacl -RnL -m d:g:$group:rwX,g::rwX,o:r-X "$directory" || true
+        # Réglage du masque par défaut. Qui garantie (en principe...) un droit maximal à rwx. Donc pas de restriction de droits par l'acl.
+        nfs4_setfacl -RL -m m::rwx "$directory" || true
+        ;;
+
+      fuse.s3fs|fuse)
+        # Several S3 drivers - is there only one used in YNH? https://garagehq.deuxfleurs.fr/documentation/connect/fs/
+        # https://stackoverflow.com/questions/33909860/how-to-set-acl-of-all-files-in-a-folder-in-s3
+        # https://cybr.com/courses/introduction-to-aws-security/lessons/cheat-sheet-s3-bucket-policies-vs-acls-vs-iam-policies/
+        ;;
+
+      zfs)
+        # Enable ACL and continue with next case condition
+        #zfs set acltype=posixacl pool_path #https://forum.proxmox.com/threads/how-to-enable-acl-with-zfs.21839/
+        ;;&
+
+      ext4|zfs|brtfs)
+        # Droit d'écriture pour le groupe et le groupe multimedia en acl et droit de lecture pour other:
+        setfacl -RnL -m g:$group:rwX,g::rwX,o:r-X "$directory" || true
+        # Application de la même règle que précédemment, mais par défaut pour les nouveaux fichiers.
+        setfacl -RnL -m d:g:$group:rwX,g::rwX,o:r-X "$directory" || true
+        # Réglage du masque par défaut. Qui garantie (en principe...) un droit maximal à rwx. Donc pas de restriction de droits par l'acl.
+        setfacl -RL -m m::rwx "$directory" || true
+      *)
+
+        ;;
+
+    esac
 }
