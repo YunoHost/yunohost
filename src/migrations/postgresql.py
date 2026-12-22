@@ -27,8 +27,9 @@ from logging import getLogger
 from moulinette import m18n
 
 from ..app import app_list
+from ..service import service_start, service_status, service_stop
 from ..tools import Migration
-from ..utils.app_utils import _get_manifest_of_app
+from ..utils.app_utils import _get_app_settings, _get_manifest_of_app, _installed_apps
 from ..utils.error import YunohostValidationError
 from ..utils.system import (
     aptitude_with_progress_bar,
@@ -47,6 +48,9 @@ class PostgreSQLMigration(Migration):
     target_version: int
 
     def run(self):
+        environ = os.environ.copy()
+        environ["LC_ALL"] = "C"
+
         ynh_deps_cmd = "grep -A10 'ynh-deps' /var/lib/dpkg/status | grep -E 'Package:|Depends:' | grep -B1 postgresql"
         if (
             subprocess.run(
@@ -60,11 +64,11 @@ class PostgreSQLMigration(Migration):
                 logger.info("No YunoHost app seem to require postgresql... Skipping!")
                 return
 
-        if not self.package_is_installed(f"postgresql-{self.previous_version}"):
+        if not self._package_is_installed(f"postgresql-{self.previous_version}"):
             logger.warning(m18n.n("migration_postgresql_previous_not_installed"))
             return
 
-        if not self.package_is_installed(f"postgresql-{self.target_version}"):
+        if not self._package_is_installed(f"postgresql-{self.target_version}"):
             raise YunohostValidationError(
                 "migration_postgresql_target_not_installed",
                 previous=self.previous_version,
@@ -72,12 +76,12 @@ class PostgreSQLMigration(Migration):
             )
 
         # Make sure there's a 15 cluster
-        if not self.cluster_is_installed(int(self.previous_version), "main"):
-            if self.cluster_is_installed(int(self.target_version), "main"):
+        if not self._cluster_is_installed(int(self.previous_version), "main"):
+            if self._cluster_is_installed(int(self.target_version), "main"):
                 logger.info(
                     f"Migration to version {self.target_version} looks already done, running the post-migrations steps"
                 )
-                self.run_post_migration()
+                self._run_post_migration(environ)
             else:
                 logger.warning(
                     f"It looks like there's no active cluster for postgresql-{self.previous_version}, "
@@ -85,6 +89,10 @@ class PostgreSQLMigration(Migration):
                 )
             return
 
+        self._migrate_cluster(environ)
+        self._run_post_migration(environ)
+
+    def _migrate_cluster(self, environ: dict[str, str]):
         used_space = space_used_by_directory(
             f"/var/lib/postgresql/{self.previous_version}", follow_symlinks=False
         )
@@ -94,13 +102,10 @@ class PostgreSQLMigration(Migration):
                 "migration_not_enough_space", path="/var/lib/postgresql/"
             )
 
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
-
         subprocess.check_call(["systemctl", "stop", "postgresql"])
         time.sleep(3)
 
-        if self.cluster_is_installed(self.target_version, "main"):
+        if self._cluster_is_installed(self.target_version, "main"):
             logger.warning(
                 f"PostgreSQL cluster {self.target_version}-main already exists. Renaming to {self.target_version}-renamed."
             )
@@ -117,7 +122,7 @@ class PostgreSQLMigration(Migration):
         psql_extensions_to_install = [
             ext.replace(f"-{self.previous_version}-", f"-{self.target_version}-")
             for ext in psql_extensions
-            if self.package_is_installed(ext)
+            if self._package_is_installed(ext)
         ]
         psql_extensions_to_install_str = str.join(" ", psql_extensions_to_install)
         if psql_extensions_to_install_str:
@@ -159,52 +164,8 @@ class PostgreSQLMigration(Migration):
 
         subprocess.check_call(["systemctl", "start", "postgresql"])
 
-        self.run_post_migration()
-
-    def run_post_migration(self):
-        logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
-        environ = os.environ.copy()
-        environ["LC_ALL"] = "C"
-
-        psqlcmd = "SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';"
-        cmd = [
-            "sudo",
-            "-u",
-            "postgres",
-            "psql",
-            "--tuples-only",
-            "--no-align",
-            "--dbname=postgres",
-            "--command",
-            psqlcmd,
-        ]
-        out = subprocess.check_output(cmd, env=environ, text=True)
-
-        databases = [line.strip() for line in out.splitlines()]
-        for database in databases:
-            # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
-            cmd = [
-                "sudo",
-                "-u",
-                "postgres",
-                "psql",
-                "--dbname",
-                database,
-                "--command",
-                f'REINDEX DATABASE "{database}";',
-            ]
-            subprocess.check_call(cmd, env=environ)
-            cmd = [
-                "sudo",
-                "-u",
-                "postgres",
-                "psql",
-                "--dbname",
-                database,
-                "--command",
-                f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;',
-            ]
-            subprocess.check_call(cmd, env=environ)
+    def _run_post_migration(self, environ: dict[str, str]):
+        return PostClusterMigrationOperator(environ).run()
 
     def _has_app_with_psql_resource(self) -> bool:
         for app_info in app_list()["apps"]:
@@ -216,7 +177,7 @@ class PostgreSQLMigration(Migration):
                 return True
         return False
 
-    def package_is_installed(self, package_name):
+    def _package_is_installed(self, package_name):
         return (
             subprocess.run(
                 ["dpkg-query", "--no-pager", "-l", package_name],
@@ -226,9 +187,122 @@ class PostgreSQLMigration(Migration):
             == 0
         )
 
-    def cluster_is_installed(self, version: int, name: str) -> bool:
+    def _cluster_is_installed(self, version: int, name: str) -> bool:
         clusters_info = json.loads(subprocess.check_output(["pg_lsclusters", "--json"]))
         clusters = [
             [int(cluster["version"]), cluster["cluster"]] for cluster in clusters_info
         ]
         return [version, name] in clusters
+
+class PostClusterMigrationOperator():
+    def __init__(self, environ: dict[str, str]) -> None:
+        self.environ = environ
+
+    def run(self):
+        databases = self._get_databases()
+        app_services_to_restart = self._get_services_to_restart(databases)
+        try:
+            logger.info("Stopping the apps using Postgresql")
+            # Stop the services before restarting to avoid deadlocks with databases.
+            # See: https://github.com/YunoHost/issues/issues/2944
+            service_stop(app_services_to_restart)
+
+            logger.warning(m18n.n("migration_postgresql_reindexing_databases"))
+            for database in databases:
+                # See https://www.postgresql.org/docs/17/sql-altercollation.html#SQL-ALTERCOLLATION-NOTES
+                self._run_psql(database, f'REINDEX DATABASE "{database}";')
+                self._run_psql(database, f'ALTER DATABASE "{database}" REFRESH COLLATION VERSION;')
+        finally:
+            logger.info("Restarting the apps using Postgresql")
+            service_start(app_services_to_restart)
+
+    def _get_databases(self):
+        cmd = self._build_psql_cmd(
+            database="postgres",
+            command="SELECT datname FROM pg_database WHERE datistemplate = false OR datname = 'template1';",
+            psql_extra_options=[ "--tuples-only", "--no-align" ]
+        )
+        out = subprocess.check_output(cmd, env=self.environ, text=True)
+
+        return [stripped_line for line in out.splitlines() if (stripped_line := line.strip())]
+
+    def _build_psql_cmd(self, database: str, command: str, psql_extra_options: list[str] = []):
+        return [
+            "sudo",
+            "-u",
+            "postgres",
+            "psql",
+            *psql_extra_options,
+            "--dbname",
+            database,
+            "--command",
+            command,
+        ]
+
+    def _run_psql(self, database: str, command: str):
+        cmd = self._build_psql_cmd(database, command)
+        subprocess.check_call(cmd, env=self.environ)
+
+    def _get_services_to_restart(self, databases: list[str]) -> list[str]:
+        services_by_users = self._get_services_by_user()
+        apps = self.get_apps_for_databases(databases)
+        services = [
+            user_service
+            for user, user_services in services_by_users.items()
+            if user in apps # Most apps run systemd services with `User=__APP__`, rely on this.
+            for user_service in user_services
+        ]
+
+        if not services:
+            return []
+
+        # Now ensure these apps are running. Use the service_status function for that.
+        return [
+            str(service)
+            for service, info in service_status(services, force_return_list=True).items()
+            if info and info["status"] == "running"
+        ]
+
+    def get_apps_for_databases(self, databases: list[str]) -> set[str]:
+        apps: set[str] = set()
+
+        for app in _installed_apps():
+            settings = _get_app_settings(app)
+            if settings.get("db_name", None) in databases:
+                # check that the app uses postgresql
+                app_manifest = _get_manifest_of_app(app)
+                if (
+                    app_manifest.get("resources", {}).get("database", {}).get("type", None)
+                    == "postgresql"
+                ):
+                    apps.add(app)
+        return apps
+
+    def _get_services_by_user(self):
+        cmd = [
+            "systemctl",
+            "show",
+            "--property=User,Id",
+            "--value",
+            "*"
+        ]
+        out = subprocess.check_output(cmd, text=True, universal_newlines=True)
+
+        services_by_users: dict[str, list[str]] = {}
+        for service_info in out.split("\n\n"):
+            parts = [stripped_part for part in service_info.split("\n") if (stripped_part := part.strip())]
+
+            if len(parts) != 2:
+                continue
+
+            user, service_id = parts
+
+            service_id = service_id.replace(".service", "")
+
+            if not service_id: # Can this happen?
+                continue
+
+            services_by_users.setdefault(user, [])
+            services_by_users[user].append(service_id)
+
+        return services_by_users

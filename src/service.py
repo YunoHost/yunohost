@@ -152,7 +152,7 @@ def service_remove(name):
 
 
 @is_unit_operation(flash=True)
-def service_start(names):
+def service_start(names: str | list[str]):
     """
     Start one or more services
 
@@ -180,7 +180,7 @@ def service_start(names):
 
 
 @is_unit_operation(flash=True)
-def service_stop(names):
+def service_stop(names: str | list[str]):
     """
     Stop one or more services
 
@@ -347,7 +347,7 @@ def service_disable(names):
             raise YunohostError("service_disable_failed", service=name)
 
 
-def service_status(names=[]):
+def service_status(names=[], force_return_list: bool = False):
     """
     Show status information about one or more services (all by default)
 
@@ -383,7 +383,7 @@ def service_status(names=[]):
         s: _get_and_format_service_status(s, infos) for s, infos in services.items()
     }
 
-    if len(names) == 1:
+    if len(names) == 1 and not force_return_list:
         return output[names[0]]
     return output
 
