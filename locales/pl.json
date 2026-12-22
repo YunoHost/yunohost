@@ -430,7 +430,6 @@
     "domain_dns_push_success": "Zaktualizowano rekordy DNS!",
     "domain_dns_pushing": "Przesyłanie rekordów DNS…",
     "domain_dns_registrar_experimental": "Jak dotąd interfejs API **{registrar}** nie został odpowiednio przetestowany i zweryfikowany przez społeczność YunoHost. Wsparcie jest **bardzo eksperymentalne** – bądź ostrożny!",
-    "domain_dns_registrar_managed_in_parent_domain": "Ta domena jest subdomeną od {parent_domain_link}. Konfiguracją rejestratora DNS należy zarządzać w panelu konfiguracyjnym domeny {parent_domain}.",
     "domain_dns_registrar_not_supported": "YunoHost nie mógł automatycznie wykryć rejestratora obsługującego tę domenę. Należy ręcznie skonfigurować rekordy DNS postępując zgodnie z dokumentacją dostępną pod adresem https://doc.yunohost.org/dns_config.",
     "domain_dns_registrar_supported": "YunoHost automatycznie wykrył, że ta domena jest obsługiwana przez rejestratora **{registrar}**. Jeśli chcesz, YunoHost automatycznie skonfiguruje rekordy DNS, ale musisz podać odpowiednie dane uwierzytelniające API. Dokumentację dotyczącą uzyskiwania poświadczeń API można znaleźć na tej stronie: https://doc.yunohost.org/admin/get_started/providers/registrar/{registrar}/. (Można również ręcznie skonfigurować rekordy DNS zgodnie z dokumentacją na stronie https://doc.yunohost.org/dns_config )",
     "domain_dns_registrar_use_auto": "Użyj funkcji automatycznego DNS",

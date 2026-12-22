@@ -420,7 +420,6 @@
     "domain_dns_push_success": "¡Registros DNS actualizados!",
     "domain_dns_pushing": "Empujando registros DNS…",
     "domain_dns_registrar_experimental": "Hasta ahora, la comunidad de YunoHost no ha probado ni revisado correctamente la interfaz con la API de **{registrar}**. El soporte es **muy experimental**. ¡Ten cuidado!",
-    "domain_dns_registrar_managed_in_parent_domain": "Este dominio es un subdominio de {parent_domain_link}. La configuración del registrador de DNS debe administrarse en el panel de configuración de {parent_domain}.",
     "domain_dns_registrar_not_supported": "YunoHost no pudo detectar automáticamente el registrador que maneja este dominio. Debe configurar manualmente sus registros DNS siguiendo la documentación en https://doc.yunohost.org/dns_config.",
     "domain_dns_registrar_supported": "YunoHost detectó automáticamente que este dominio es manejado por el registrador **{registrar}**. Si lo desea, YunoHost configurará automáticamente esta zona DNS, si le proporciona las credenciales de API adecuadas. Puede encontrar documentación sobre cómo obtener sus credenciales de API en esta página: https://doc.yunohost.org/admin/get_started/providers/registrar/{registrar}/. (También puede configurar manualmente sus registros DNS siguiendo la documentación en https://doc.yunohost.org/dns_config)",
     "domain_dns_registrar_use_auto": "Usar la funcionalidad de DNS automatico",

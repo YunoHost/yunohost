@@ -245,7 +245,6 @@
     "domain_config_default_app_help": "Návštevníci budú pri návšteve tejto domény automaticky presmerovaní na túto doménu. Ak nenastavíte žiadnu aplikáciu, zobrazí sa stránka s prihlasovacím formulárom na portál.",
     "domain_config_mail_in": "Prichádzajúce e-maily",
     "domain_config_mail_out": "Odchádzajúce e-maily",
-    "domain_dns_registrar_managed_in_parent_domain": "Táto doména je subdoména {parent_domain_link}. Nastavenie DNS registrátora je spravovaná v konfiguračnom paneli {parent_domain}.",
     "domains_available": "Dostupné domény:",
     "download_bad_status_code": "{url} vrátil stavový kód {code}",
     "download_ssl_error": "SSL chyba počas spojenia s {url}",
