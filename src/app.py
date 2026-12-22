@@ -2175,7 +2175,7 @@ def app_action_run(
         elif action == "uninstall":
             app_remove(app, purge=parsedargs.get("purge", False))
         else:
-            raise YunohostValidationError("Unknown app action {action}", raw_msg=True)
+            raise YunohostValidationError(f"Unknown app action {action}", raw_msg=True)
         return
     else:
         operation_logger = OperationLogger("app_action_run", [("app", app)])
