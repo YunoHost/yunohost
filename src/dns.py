@@ -540,8 +540,10 @@ def _get_registrar_config_section(domain: str) -> OrderedDict[str, Any]:
         registrar_infos["infos"]["ask"] = m18n.n("domain_dns_registrar_not_supported")  # type: ignore
         registrar_infos["infos"]["style"] = "warning"  # type: ignore
     else:
-        registrar_infos["registrar"]["default"] = registrar  # type: ignore
-        registrar_infos["infos"]["ask"] = m18n.n("domain_dns_registrar_supported")  # type: ignore
+        registrar_infos["registrar"]["default"] = registrar
+        registrar_infos["infos"]["ask"] = m18n.n(
+            "domain_dns_registrar_supported", registrar=registrar
+        )
 
         TESTED_REGISTRARS = ["ovh", "gandi"]
         if registrar not in TESTED_REGISTRARS:
