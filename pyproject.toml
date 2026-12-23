@@ -62,6 +62,23 @@ version = {attr = "maintenance.version.version"}
 [tool.setuptools.package-dir]
 "yunohost" = "src"
 
+[tool.ruff]
+lint.select = ["ALL"]
+lint.ignore = [
+    "D",        # Docstrings
+    "E501",     # Line too long
+    "ERA001",   # Found commented-out code
+    "FIX001",   # Fixmes
+    "TD",       # TODOs
+    "EXE001",   # Shebang is present but file is not executable
+    "S101",     # S101 Use of `assert` detected
+    "S607",     # Starting a process with a partial executable path
+    "PLC0415",  # `import` should be at the top-level of a file
+    "PLR0913",  # Too many positional parameters
+    "PLR0917",  # Too many parameters
+    "S603",     # `subprocess` call: check for execution of untrusted input
+]
+
 [tool.mypy]
 follow_imports = "skip"
 exclude = [

@@ -18,15 +18,17 @@
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 #
 
+import tempfile
+import datetime as dt
 import os
 import shutil
 import subprocess
 import sys
 import textwrap
-from datetime import datetime, timezone
 from glob import glob
 from logging import getLogger
-from typing import TYPE_CHECKING, Any, cast
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast, overload
 
 from moulinette import m18n
 
@@ -43,22 +45,28 @@ from .vendor.acme_tiny.acme_tiny import get_crt as sign_certificate
 if TYPE_CHECKING:
     from .utils.logging import YunohostLogger
 
-    logger = cast(YunohostLogger, getLogger("yunohost.certmanager"))
+    logger = cast("YunohostLogger", getLogger("yunohost.certmanager"))
 else:
     logger = getLogger("yunohost.certmanager")
 
-CERT_FOLDER = "/etc/yunohost/certs/"
+CERTS_PATH = Path("/etc/yunohost/certs/")
+WELL_KNOWN_PATH = Path("/var/www/.well-known")
+
+
+
 TMP_FOLDER = "/var/www/.well-known/acme-challenge-private/"
 WEBROOT_FOLDER = "/var/www/.well-known/acme-challenge-public/"
 
 SELF_CA_FILE = "/etc/ssl/certs/ca-yunohost_crt.pem"
 ACCOUNT_KEY_FILE = "/etc/yunohost/letsencrypt_account.pem"
 
-SSL_DIR = "/usr/share/yunohost/ssl"
+SSL_DIR = Path("/usr/share/yunohost/ssl")
+SELF_SIGNED_CONF_TEMPLATE = SSL_DIR / "openssl.cnf"
 
 KEY_SIZE = 4096
 
 VALIDITY_LIMIT = 15  # days
+VALIDITY_TEN_YEARS = 365 * 10
 
 # For prod
 PRODUCTION_CERTIFICATION_AUTHORITY = "https://acme-v02.api.letsencrypt.org"
@@ -67,10 +75,224 @@ PRODUCTION_CERTIFICATION_AUTHORITY = "https://acme-v02.api.letsencrypt.org"
 # Front-end stuff                                                           #
 #
 
+class CertificateStatus(TypedDict):
+    domain: str
+    subject: str  # FIXME: not in full?
+    CA_name: str  # FIXME: not in full?
+    CA_type: Literal["selfsigned", "letsencrypt", "other"]
+    validity: int
+    style: Literal["danger", "warning", "success"]
+    summary: str
+
+
+class CertificateStatusFull(CertificateStatus):
+    ACME_eligible: bool | None
+    has_wildcards: bool
+
+
+class CertificateManager:
+    def __init__(self, domain: str) -> None:
+        self.domain = domain
+        from .domain import _assert_domain_exists
+        _assert_domain_exists(domain)
+
+        self.certs_path = CERTS_PATH / self.domain
+
+    @overload
+    def status(self, *, full: Literal[False]) -> CertificateStatus: ...
+
+    @overload
+    def status(self, *, full: Literal[True]) -> CertificateStatusFull: ...
+
+    @overload
+    def status(self) -> CertificateStatus: ...
+
+    def status(self, *, full: bool = False) -> CertificateStatus | CertificateStatusFull:
+        cert_file = self.certs_path / "crt.pem"
+        if not cert_file.is_file():
+            raise YunohostError("certmanager_no_cert_file", domain=self.domain, file=cert_file)
+
+        # lazy loading this module for performance reasons
+        from cryptography import x509
+        from cryptography.x509.oid import NameOID
+
+        try:
+            pem_data = cert_file.read_bytes()
+            cert = x509.load_pem_x509_certificate(pem_data)
+        except Exception as exception:
+            import traceback
+            traceback.print_exc(file=sys.stdout)
+            raise YunohostError("certmanager_cannot_read_cert", domain=self.domain, file=cert_file, reason=exception) from None
+
+        cert_subject = cast("str", cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value)
+        cert_issuer = cast("str", cert.issuer.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value)
+        org_name = cert.issuer.get_attributes_for_oid(NameOID.ORGANIZATION_NAME)[0].value
+        valid_up_to_utc = cert.not_valid_after_utc
+        days_remaining = (valid_up_to_utc - dt.datetime.now(tz=dt.UTC)).days
+
+        if self._is_self_signed():
+            ca_type = "selfsigned"
+        elif org_name == "Let's Encrypt":
+            ca_type = "letsencrypt"
+        else:
+            ca_type = "other"
+
+        if days_remaining <= 0:
+            style = "danger"
+            summary = "expired"
+        elif ca_type == "selfsigned":
+            style = "warning"
+            summary = "selfsigned"
+        elif days_remaining < VALIDITY_LIMIT:
+            style = "warning"
+            summary = "abouttoexpire"
+        elif ca_type == "other":
+            style = "success"
+            summary = "ok"
+        elif ca_type == "letsencrypt":
+            style = "success"
+            summary = "letsencrypt"
+        else:
+            # shouldnt happen, because CA_type can be only selfsigned, letsencrypt, or other
+            style = ""
+            summary = "wat"
+
+        status = CertificateStatus(
+            domain=self.domain,
+            subject=cert_subject,
+            CA_name=cert_issuer,
+            CA_type=ca_type,
+            validity=days_remaining,
+            style=style,
+            summary=summary,
+        )
+
+        if not full:
+            return status
+
+        try:
+            _check_domain_is_ready_for_ACME(self.domain)
+            acme_eligible = True
+        except YunohostError as e:
+            acme_eligible = None if e.key == "certmanager_domain_not_diagnosed_yet" else False
+
+        # Check if a wildcard is setup for the ipv4/ipv6 A/AAAA records on the topest domain
+        from .domain import _get_parent_domain_of
+        parent_domain = _get_parent_domain_of(self.domain, return_self=True, topest=True)
+        dns_records = Diagnoser.get_cached_report(
+            "dnsrecords",
+            item={"domain": parent_domain, "category": "extra"},
+        ).get("data", {})
+        has_wildcards = [value == "OK" for key, value in dns_records.items() if key in ("A", "AAAA")]
+        has_wildcards = len(has_wildcards) > 0 and all(has_wildcards)
+
+        return CertificateStatusFull(*status, ACME_eligible=acme_eligible, has_wildcards=has_wildcards)
+
+
+    def _is_self_signed(self) -> bool:
+        # Identify that a domain's cert is self-signed if the cert dir
+        # is actually a symlink to a dir ending with -selfsigned
+        return self.certs_path.resolve().name.endswith("-selfsigned")
+
+
+    def install(self, *, force: bool = False, checks: bool = True, self_signed: bool = False) -> None:
+        if self_signed:
+            self._install_self_signed()
+        else:
+            self._install_letsencrypt(force=force, checks=checks)
+
+    def _install_self_signed(self) -> bool:
+        with tempfile.TemporaryDirectory(dir=self.certs_path.parent, prefix=f"{self.certs_path.name}.new") as tempdirstr:
+            temp_dir = Path(tempdirstr)
+            self._generate_selfsigned(temp_dir)
+
+            # Paths of files and folder we'll need
+            # date = dt.datetime.now(dt.UTC).strftime("%Y%m%d.%H%M%S")
+            # new_cert_folder = f"{CERTS_PATH}/{domain}-history/{date}-selfsigned"
+
+            # Actually enable the certificate we created
+            _enable_certificate(domain, new_cert_folder)
+
+            # Check new status indicate a recently created self-signed certificate
+            status = self.status()
+
+            if status["CA_type"] == "selfsigned" and status["validity"] > (VALIDITY_TEN_YEARS - 2):
+                msg = m18n.n("certmanager_cert_install_success_selfsigned", domain=self.domain)
+                logger.success(msg)
+                return True
+            msg = f"Installation of self-signed certificate installation for {self.domain} failed!"
+            logger.error(msg)
+            logger.error(status)
+            return False
+
+
+    def _generate_selfsigned(self, path: Path) -> None:
+        conf_file = path / "openssl.cnf"
+        csr_file = path / "csr.pem"
+        key_file = path / "key.pem"
+        crt_file = path / "crt.pem"
+        ca_file = path / "ca.pem"
+
+        # Create our conf file, based on template, replacing the occurences of
+        # "yunohost.org" with the given domain
+        ssl_conf = SELF_SIGNED_CONF_TEMPLATE.read_text().replace("yunohost.org", self.domain)
+        conf_file.write_text(ssl_conf)
+
+        # Request a certificate signing
+        cmd = ["openssl", "req", "-new", "-config", conf_file, "-out", csr_file, "-keyout", key_file, "-nodes", "-batch"]
+        try:
+            result = subprocess.check_output(cmd, stderr=subprocess.STDOUT, text=True)
+            logger.debug(result)
+        except subprocess.CalledProcessError as err:
+            logger.warning(err.output)
+            raise YunohostError("domain_cert_gen_failed") from None
+
+        # Sign the certificate
+        cmd = ["openssl", "ca", "-config", conf_file, "-days", str(VALIDITY_TEN_YEARS), "-in", csr_file, "-out", crt_file, "-batch"]
+        try:
+            result = subprocess.check_output(cmd, stderr=subprocess.STDOUT, text=True)
+            logger.debug(result)
+        except subprocess.CalledProcessError as err:
+            logger.warning(err.output)
+            raise YunohostError("domain_cert_gen_failed") from None
+
+        # Link the CA cert (not sure it's actually needed in practice though,
+        # since we append it at the end of crt.pem. For instance for Let's
+        # Encrypt certs, we only need the crt.pem and key.pem)
+        ca_file.symlink_to(SELF_CA_FILE)
+
+        # Append ca.pem at the end of crt.pem
+        with crt_file.open("at") as cert:
+            cert.write("\n")
+            cert.write(ca_file.read_text())
+
+        # Delete temporary file
+        csr_file.unlink()
+
+        # Set appropriate permissions
+        _set_permissions(path, "root", "root", 0o755)
+        _set_permissions(key_file, "root", "ssl-cert", 0o640)
+        _set_permissions(crt_file, "root", "ssl-cert", 0o640)
+        _set_permissions(conf_file, "root", "root", 0o600)
+        _set_permissions(ca_file, "root", "root", 0o600)
+
+
+
+
+    def _install_letsencrypt(self, force: bool = False) -> None:
+        with tempfile.TemporaryDirectory(dir=self.certs_path.parent, prefix=f"{self.certs_path.name}.new") as temp_path:
+            ...
+
+    def renew(self, *, force: bool = False, checks: bool = True, self_signed: bool = False) -> None:
+        ...
+
+
+
 
 def certificate_status(
-    domains: list[str], full: bool = False
-) -> dict[str, dict[str, Any]]:
+    domains: list[str],
+    full: bool = False,
+) -> dict[Literal["certificates"], dict[str, CertificateStatus | CertificateStatusFull]]:
     """
     Print the status of certificate for given domains (all by default)
 
@@ -78,53 +300,11 @@ def certificate_status(
         domains     -- Domains to be checked
         full        -- Display more info about the certificates
     """
-
-    from .domain import (
-        _assert_domain_exists,
-        _get_parent_domain_of,
-        domain_list,
-    )
-
     # If no domains given, consider all yunohost domains
-    if domains == []:
-        domains = domain_list()["domains"]  # type: ignore[assignment]
-    # Else, validate that yunohost knows the domains given
-    else:
-        for domain in domains:
-            _assert_domain_exists(domain)
+    from .domain import domain_list
+    domains = domains or cast("list[str]", domain_list()["domains"])
 
-    certificates = {}
-
-    for domain in domains:
-        status = _get_status(domain)
-
-        if not full:
-            del status["subject"]
-            del status["CA_name"]
-
-        if full:
-            try:
-                _check_domain_is_ready_for_ACME(domain)
-                status["ACME_eligible"] = True
-            except YunohostError as e:
-                if e.key == "certmanager_domain_not_diagnosed_yet":
-                    status["ACME_eligible"] = None  # = unknown status
-                else:
-                    status["ACME_eligible"] = False
-
-            # Check if a wildcard is setup for the ipv4/ipv6 A/AAAA records on the topest domain
-            parent_domain = _get_parent_domain_of(domain, return_self=True, topest=True)
-            dns_extra = Diagnoser.get_cached_report(
-                "dnsrecords", item={"domain": parent_domain, "category": "extra"}
-            ).get("data", {})
-            has_wildcards = [
-                v == "OK" for k, v in dns_extra.items() if k.startswith("A")
-            ]
-            status["has_wildcards"] = len(has_wildcards) > 0 and all(has_wildcards)
-
-        del status["domain"]
-        certificates[domain] = status
-
+    certificates = {domain: CertificateManager(domain).status(full=full) for domain in domains}
     return {"certificates": certificates}
 
 
@@ -159,8 +339,8 @@ def _certificate_install_selfsigned(domain_list, force=False):
         )
 
         # Paths of files and folder we'll need
-        date_tag = datetime.now(timezone.utc).strftime("%Y%m%d.%H%M%S")
-        new_cert_folder = f"{CERT_FOLDER}/{domain}-history/{date_tag}-selfsigned"
+        date_tag = dt.datetime.now(dt.UTC).strftime("%Y%m%d.%H%M%S")
+        new_cert_folder = f"{CERTS_PATH}/{domain}-history/{date_tag}-selfsigned"
 
         conf_template = os.path.join(SSL_DIR, "openssl.cnf")
 
@@ -171,7 +351,7 @@ def _certificate_install_selfsigned(domain_list, force=False):
         ca_file = os.path.join(new_cert_folder, "ca.pem")
 
         # Check we ain't trying to overwrite a good cert !
-        current_cert_file = os.path.join(CERT_FOLDER, domain, "crt.pem")
+        current_cert_file = os.path.join(CERTS_PATH, domain, "crt.pem")
         if not force and os.path.isfile(current_cert_file):
             status = _get_status(domain)
 
@@ -555,7 +735,7 @@ def _fetch_and_enable_new_certificate(domain, no_checks=False):
     # Create corresponding directory
     date_tag = datetime.now(timezone.utc).strftime("%Y%m%d.%H%M%S")
 
-    new_cert_folder = f"{CERT_FOLDER}/{domain}-history/{date_tag}-letsencrypt"
+    new_cert_folder = f"{CERTS_PATH}/{domain}-history/{date_tag}-letsencrypt"
 
     os.makedirs(new_cert_folder)
 
@@ -644,7 +824,7 @@ def _prepare_certificate_signing_request(domain, key_file, output_folder):
 
 
 def _get_status(domain):
-    cert_file = os.path.join(CERT_FOLDER, domain, "crt.pem")
+    cert_file = os.path.join(CERTS_PATH, domain, "crt.pem")
 
     if not os.path.isfile(cert_file):
         raise YunohostError("certmanager_no_cert_file", domain=domain, file=cert_file)
@@ -675,7 +855,7 @@ def _get_status(domain):
 
     # Identify that a domain's cert is self-signed if the cert dir
     # is actually a symlink to a dir ending with -selfsigned
-    if os.path.realpath(os.path.join(CERT_FOLDER, domain)).endswith("-selfsigned"):
+    if os.path.realpath(os.path.join(CERTS_PATH, domain)).endswith("-selfsigned"):
         CA_type = "selfsigned"
     elif org_name == "Let's Encrypt":
         CA_type = "letsencrypt"
@@ -748,7 +928,7 @@ def _set_permissions(path, user, group, permissions):
 def _enable_certificate(domain, new_cert_folder):
     logger.debug("Enabling the certificate for domain %s ...", domain)
 
-    live_link = os.path.join(CERT_FOLDER, domain)
+    live_link = os.path.join(CERTS_PATH, domain)
 
     # If a live link (or folder) already exists
     if os.path.exists(live_link):
@@ -782,7 +962,7 @@ def _enable_certificate(domain, new_cert_folder):
 def _backup_current_cert(domain):
     logger.debug("Backuping existing certificate for domain %s", domain)
 
-    cert_folder_domain = os.path.join(CERT_FOLDER, domain)
+    cert_folder_domain = os.path.join(CERTS_PATH, domain)
 
     date_tag = datetime.now(timezone.utc).strftime("%Y%m%d.%H%M%S")
     backup_folder = f"{cert_folder_domain}-backups/{date_tag}"
