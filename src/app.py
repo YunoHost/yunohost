@@ -1122,6 +1122,8 @@ def app_upgrade(
             operation_logger.success()
 
             _sync_permissions_with_ldap()
+            # The portal displays infos from the manifest, which was just replaced
+            app_ssowatconf()
 
             return post_upgrade_notifications
 
