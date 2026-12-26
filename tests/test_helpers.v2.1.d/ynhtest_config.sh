@@ -297,6 +297,7 @@ theme: colib'ris
 email: root@example.com # This is a comment without quotes
 port: 1234 # This is a comment without quotes
 url: https://yunohost.org
+nickname: 'Robot d''Alice' # This is a comment
 dict:
    ldap_base: ou=users,dc=yunohost,dc=org
 EOF
@@ -322,6 +323,9 @@ EOF
     test "$(_read_yaml                  "$file"       "url")" == "'https://yunohost.org'"
     test "$(ynh_read_var_in_file --file="$file" --key="url")" == "https://yunohost.org"
 
+    test "$(_read_yaml                  "$file"       "nickname")" == "\"Robot d'Alice\""
+    test "$(ynh_read_var_in_file --file="$file" --key="nickname")" == "Robot d'Alice"
+
     test "$(ynh_read_var_in_file --file="$file" --key="ldap_base")" == "ou=users,dc=yunohost,dc=org"
 
     ! _read_yaml                        "$file"       "nonexistent"
@@ -346,6 +350,7 @@ theme: colib'ris
 email: root@example.com # This is a comment without quotes
 port: 1234 # This is a comment without quotes
 url: https://yunohost.org
+nickname: 'My bot' # This is a comment
 dict:
    ldap_base: ou=users,dc=yunohost,dc=org
 EOF
@@ -378,6 +383,15 @@ EOF
     ynh_write_var_in_file        --file="$file" --key="url" --value="https://domain.tld/foobar"
     test "$(_read_yaml                  "$file"       "url")"    == "'https://domain.tld/foobar'"
     test "$(ynh_read_var_in_file --file="$file" --key="url")"    == "https://domain.tld/foobar"
+
+    ynh_write_var_in_file        --file="$file" --key="nickname" --value="Robot d'Alice"
+    test "$(_read_yaml                  "$file"       "nickname")"    == "\"Robot d'Alice\""
+    test "$(ynh_read_var_in_file --file="$file" --key="nickname")"    == "Robot d'Alice"
+
+    # Write again on top of a value which contains an escaped quote
+    ynh_write_var_in_file        --file="$file" --key="nickname" --value="L'autre bot"
+    test "$(_read_yaml                  "$file"       "nickname")"    == "\"L'autre bot\""
+    test "$(ynh_read_var_in_file --file="$file" --key="nickname")"    == "L'autre bot"
 
     ynh_write_var_in_file        --file="$file" --key="ldap_base" --value="ou=foobar,dc=domain,dc=tld"
     test "$(ynh_read_var_in_file --file="$file" --key="ldap_base")" == "ou=foobar,dc=domain,dc=tld"
