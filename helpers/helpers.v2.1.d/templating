@@ -281,6 +281,9 @@ ynh_read_var_in_file() {
     local first_char="${expression:0:1}"
     if [[ "$first_char" == '"' ]]; then
         echo "$expression" | grep -m1 -o -P '"\K([^"](\\")?)*[^\\](?=")' | head -n1 | sed 's/\\"/"/g'
+    elif [[ "$first_char" == "'" ]] && [[ "$ext" =~ ^(yaml|yml)$ ]]; then
+        # In YAML, a single quote inside single quotes is escaped by doubling it
+        echo "$expression" | grep -m1 -o -P "^'\K([^']|'')*(?=')" | head -n1 | sed "s/''/'/g"
     elif [[ "$first_char" == "'" ]]; then
         echo "$expression" | grep -m1 -o -P "'\K([^'](\\\\')?)*[^\\\\](?=')" | head -n1 | sed "s/\\\\'/'/g"
     else
@@ -372,6 +375,10 @@ ynh_write_var_in_file() {
         # So we need \\\\ to go through 2 sed
         value="$(echo "$value" | sed 's/"/\\\\"/g')"
         sed -ri "${range}s$delimiter"'(^'"${var_part}"'")([^"]|\\")*("[\s;,]*)\s*('"$comments"'.*)?$'$delimiter'\1'"${value}"'"'"${endline}${delimiter}i" "$file"
+    elif [[ "$first_char" == "'" ]] && [[ "$ext" =~ ^(yaml|yml)$ ]]; then
+        # In YAML, a single quote inside single quotes is escaped by doubling it
+        value="$(echo "$value" | sed "s/'/''/g")"
+        sed -ri "${range}s$delimiter(^${var_part}')([^']|\\\\'|'')*('"'[\s,;]*)\s*('"$comments"'.*)?$'$delimiter'\1'"${value}'${endline}${delimiter}i" "$file"
     elif [[ "$first_char" == "'" ]]; then
         # \ and sed is quite complex you need 2 \\ to get one in a sed
         # However double quotes implies to double \\ to
