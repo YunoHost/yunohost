@@ -154,7 +154,7 @@ commands = [[
 skip_install = false
 skipsdist = true
 deps = ["mypy>=1.17"]
-dependency_groups = ["tests"]
+dependency_groups = ["dev"]
 commands = [["mypy", "--install-types", "--non-interactive", "src/",]]
 
 [tool.tox.env.py313-black-check]
