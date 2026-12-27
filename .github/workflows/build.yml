@@ -20,8 +20,10 @@ jobs:
         with:
           path: yunohost
 
+      - run: git clone https://github.com/yunohost/yunohost-ci .yunohost-ci
+
       - name: Build YunoHost
-        uses: yunohost/yunohost-ci/.github/actions/build_deb@main
+        uses: ./.yunohost-ci/.github/actions/build_deb
         with:
           path: yunohost
           outdir: packages
