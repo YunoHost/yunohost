@@ -1,3 +1,18 @@
+yunohost (13.0.13) fixme; urgency=low
+
+  - maintenance: Replace make_changelog.sh with python version (fe2c9f26c)
+  - pyproject: Update dependency groups with python-debian, gitpython and tox
+  - Show the action name in the unknown app action error (bcbef1097)
+  - Revert "fix: remove now unused `registrar` param" (55d8d6780)
+  - Modify migration 0036 general warning message (50220603b)
+  - dns: Add type: ignore on broken assignments (13baee3ce)
+  - conf: apt: Remove testing from yunohost.sources (5272fe455)
+  - fix: dev tools: changelog: display the good release type (77f53d91d)
+
+  Thanks to all contributors <3 ! (Florent, ToBeUnkn0wn, ljf, oleole39)
+
+ -- Félix Piédallu <felix@piedallu.me>  Sun, 27 Dec 2026 16:30:16 +0100
+
 yunohost (13.0.12) stable; urgency=low
 
   - helpers: nodejs: Update n to 12.0.0 (d9eb1a1e5, 3df1286ff)
