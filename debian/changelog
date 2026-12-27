@@ -1,3 +1,9 @@
+yunohost (13.0.14) fixme; urgency=low
+
+  - workflows: clone yunohost-ci for actions instead of using automatic cloning by github actions (269f101ee)
+
+ -- Félix Piédallu <felix@piedallu.me>  Sun, 27 Dec 2026 22:18:00 +0100
+
 yunohost (13.0.13) fixme; urgency=low
 
   - maintenance: Replace make_changelog.sh with python version (fe2c9f26c)
