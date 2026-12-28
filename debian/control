@@ -38,7 +38,7 @@ Depends: ${misc:Depends}, ${python3:Depends}
  , acl
  , git, curl, wget, cron, unzip, jq, bc, at, procps, j2cli
  , lsb-release, haveged, fake-hwclock, lsof, whois
- , xz-utils, zstd
+ , xz-utils, zstd, pigz
 Recommends: yunohost-admin (>= 13), yunohost-portal (>= 13)
  , ntp, inetutils-ping | iputils-ping
  , bash-completion, rsyslog
