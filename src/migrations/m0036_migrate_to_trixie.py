@@ -52,7 +52,6 @@ import requests
 from debian.deb822 import Deb822
 
 # TRIXIE? import _ldap  # noqa: F401
-from moulinette import m18n
 from psutil import virtual_memory
 
 from ..app import _installed_apps, app_list
@@ -61,6 +60,7 @@ from ..settings import settings_set
 from ..tools import Migration, _write_migration_state, tools_update
 from ..utils.error import YunohostError
 from ..utils.file_utils import rm
+from ..utils.i18n import m18n
 from ..utils.process import call_async_output, check_output
 from ..utils.system import (
     _list_upgradable_apt_packages,
