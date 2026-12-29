@@ -1697,6 +1697,8 @@ class BackupMethod:
 
                 try:
                     subprocess.check_call(["mount", "--rbind", src, dest])
+                    # Otherwise unmounting dest also unmounts what is mounted inside src
+                    subprocess.check_call(["mount", "--make-rslave", dest])
                     subprocess.check_call(["mount", "-o", "remount,ro,bind", dest])
                 except Exception:
                     logger.warning(m18n.n("backup_couldnt_bind", src=src, dest=dest))
