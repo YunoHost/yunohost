@@ -6,3 +6,13 @@
         notifempty
         missingok
 }
+
+/var/log/yunohost-portalapi.log {
+        weekly
+        rotate 4
+        delaycompress
+        compress
+        notifempty
+        missingok
+        create 600 ynh-portal root
+}
