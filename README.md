@@ -11,7 +11,7 @@
 ![Test coverage](https://gitlab.com/yunohost/yunohost/badges/dev/coverage.svg)
 [![Project license](https://img.shields.io/gitlab/license/yunohost/yunohost)](https://github.com/YunoHost/yunohost/blob/dev/LICENSE)
 [![CodeQL](https://github.com/YunoHost/yunohost/actions/workflows/codeql.yml/badge.svg)](https://github.com/YunoHost/yunohost/actions/workflows/codeql.yml)
-[![Mastodon Follow](https://img.shields.io/mastodon/follow/28084)](https://mastodon.social/@yunohost)
+[![Mastodon Follow](https://img.shields.io/mastodon/follow/28084)](https://toot.aquilenet.fr/@yunohost)
 
 </div>
 
