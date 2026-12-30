@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 from collections.abc import Generator
+from debian.deb822 import Deb822
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +164,13 @@ class MyDiagnoser(Diagnoser):  # type: ignore
                 summary="diagnosis_backports_in_sources_list",
             )
 
+        if self.one_line_format_in_sources_list():
+            yield dict(
+                meta={"test": "one_line_format_in_sources_list"},
+                status="WARNING",
+                summary="diagnosis_one_line_format_in_sources_list",
+            )
+
         # Using yunohost testing channel
         lists = list(Path("/etc/apt/").rglob("*.list"))
         deb822 = list(Path("/etc/apt/").rglob("*.sources"))
@@ -243,8 +251,17 @@ class MyDiagnoser(Diagnoser):  # type: ignore
             yield (package, version_to_downgrade_to)
 
     def backports_in_sources_list(self) -> bool:
-        cmd = "grep -q -nr '^ *deb .*-backports' /etc/apt/sources.list*"
-        return os.system(cmd) == 0
+        for source in Path("/etc/apt").rglob("sources.list.d/*.sources"):
+            for src in Deb822.iter_paragraphs(source, fields=["Suites"]):
+                if "-backports" in src["Suites"]:
+                    return True
+
+        return False
+
+    def one_line_format_in_sources_list(self) -> bool:
+        one_line_files = list(Path("/etc/apt/").rglob("**/*.list"))
+        return len(one_line_files) > 0
+
 
     def number_of_recent_auth_failure(self) -> int:
         # Those syslog facilities correspond to auth and authpriv
