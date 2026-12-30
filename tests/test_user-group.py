@@ -252,6 +252,11 @@ def test_create_user_already_exists(mocker):
         user_create("alice", maindomain, "test123Ynh", fullname="Alice White")
 
 
+def test_create_user_with_name_of_existing_group(mocker):
+    with raiseYunohostError(mocker, "group_already_exist"):
+        user_create("dev", maindomain, "test123Ynh", fullname="Dev White")
+
+
 def test_create_user_with_domain_that_doesnt_exists(mocker):
     with raiseYunohostError(mocker, "domain_unknown"):
         user_create("alice", "doesnt.exists", "test123Ynh", fullname="Alice White")

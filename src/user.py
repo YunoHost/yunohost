@@ -232,9 +232,12 @@ def user_create(
     if username in user_list()["users"]:
         raise YunohostValidationError("user_already_exists", user=username)
 
+    if username in user_group_list()["groups"]:
+        raise YunohostValidationError("group_already_exist", group=username)
+
     # Validate uniqueness of username and mail in LDAP
     try:
-        ldap.validate_uniqueness({"uid": username, "mail": mail, "cn": username})
+        ldap.validate_uniqueness({"uid": username, "mail": mail})
     except Exception as e:
         raise YunohostValidationError("user_creation_failed", user=username, error=e)
 
