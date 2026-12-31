@@ -28,7 +28,7 @@
 [[ "$1" == "--list" ]] && exit 0
 
 id=${1%.service}
-action=$2
+actions=$2
 
 # We just want to control "restart" operations
 # Here we voluntarily avoid to forbid nginx 'upgrade' custom action
@@ -38,7 +38,7 @@ action=$2
 # but existing:
 # - https://github.com/formorer/file-rc/blob/643ae5bd2d4043de476fb59521a1a22c82448ae7/README.policy-rc.d#L96-L99
 # - https://github.com/formorer/file-rc/blob/643ae5bd2d4043de476fb59521a1a22c82448ae7/invoke-rc.d#L136-L141
-[[ " $action " =~ " \(?(restart|try-restart|start)\)? " ]] || exit 0
+[[ " $actions " =~ " \(?(restart|try-restart|start)\)? " ]] || exit 0
 
 # Authorize to restart if we are not using API in the same time
 [[ "$(cat /var/run/moulinette_yunohost.lock 2>/dev/null)" != "" ]] || exit 0
