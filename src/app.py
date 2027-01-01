@@ -19,7 +19,6 @@
 #
 
 import os
-import signal
 import time
 from logging import getLogger
 from pathlib import Path
@@ -1829,8 +1828,11 @@ def app_db(app):
         app -- App ID
 
     """
+    import signal
     import subprocess
     import tempfile
+
+    from contextlib import contextmanager
 
     _assert_is_installed(app)
     local_manifest = _get_manifest_of_app(app)
@@ -1869,12 +1871,23 @@ password={password}
             "postgresql": ["psql", f"--user={user}"],
         }
 
-        # Prevent the SIGINT signal to interrupt the parent process and thus the subprocess.
-        # This way, the SIGINT signal is only handled by the DB prompt process.
-        # (SIG_IGN is the "ignore" signal handler)
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        @contextmanager
+        def sigint_ignored():
+            """
+            Prevent the SIGINT signal to interrupt the parent process and thus the subprocess.
+            This way, the SIGINT signal is only handled by the DB prompt process.
+            (SIG_IGN is the "ignore" signal handler)
+            """
+            previous_handler = None
+            try:
+                previous_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
+                yield
+            finally:
+                if previous_handler:
+                    signal.signal(signal.SIGINT, previous_handler)
 
-        subprocess.run(command[type], env=env_by_type[type])
+        with sigint_ignored():
+            subprocess.run(command[type], env=env_by_type[type])
 
 
 def app_register_url(app: str, domain: str, path: str) -> None:
