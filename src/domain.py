@@ -974,6 +974,11 @@ def _get_DomainConfigPanel() -> type["ConfigPanel"]:
                     {"nginx", "postfix", "dovecot", "opendkim", "dnsmasq"}
                 )
 
+            if "access_select" in next_settings or "access_custom" in next_settings:
+                stuff_to_regen_conf.update(
+                    {"nginx"}
+                )
+
             if stuff_to_regen_conf:
                 regen_conf(names=list(stuff_to_regen_conf))
 
