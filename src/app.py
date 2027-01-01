@@ -19,6 +19,7 @@
 #
 
 import os
+import signal
 import time
 from logging import getLogger
 from pathlib import Path
@@ -1867,6 +1868,12 @@ password={password}
             "mysql": ["mysql", f"--defaults-file={fp.name}", database],
             "postgresql": ["psql", f"--user={user}"],
         }
+
+        # Prevent the SIGINT signal to interrupt the parent process and thus the subprocess.
+        # This way, the SIGINT signal is only handled by the DB prompt process.
+        # (SIG_IGN is the "ignore" signal handler)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+
         subprocess.run(command[type], env=env_by_type[type])
 
 
