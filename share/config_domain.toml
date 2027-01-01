@@ -12,6 +12,17 @@ i18n = "domain_config"
         type = "boolean"
         default = 1
 
+    [feature.access]
+        [feature.access.access_select]
+        type = "select"
+        choices = ["internet", "internal", "custom"]
+
+        [feature.access.access_custom]
+        type = "tags"
+        default = ""
+        visible = "access_select == 'custom'"
+        pattern.regexp = '^[0-9A-Fa-f:.]+(?:/[0-9]{1,3})?(?:,[0-9A-Fa-f:.]+(?:/[0-9]{1,3})?)*$'
+
     [feature.app]
         [feature.app.default_app]
         type = "app"
